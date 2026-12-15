@@ -18,6 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - name: DeckLink module (macadam)
+        continue-on-error: true
+        run: npm install macadam@2.0.18 --no-save --no-audit --no-fund --foreground-scripts
+      - run: node -e "try{require('macadam');console.log('macadam OK')}catch(e){console.log('macadam not loaded:',e.message)}"
       - run: npm run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
