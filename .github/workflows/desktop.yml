@@ -9,6 +9,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      CL: /DNODE_API_EXPERIMENTAL_BASIC_ENV_OPT_OUT /DNODE_API_EXPERIMENTAL_NOGC_ENV_OPT_OUT
     defaults:
       run:
         working-directory: desktop
