@@ -867,7 +867,9 @@ const pvR=renderer($('#pvwL'),false,true),pgR=renderer($('#pgmL'),true);
 let outR=null;
 let bc=null;try{bc=new BroadcastChannel('dioverlay')}catch(e){}
 let outWin=null;
-function post(o){if(OUT)return;try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
+const DESK=!!window.dioverlayDesktop;let syncT=null,syncQ=null;
+function srvPost(o){if(!DESK)return;const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
+function post(o){if(OUT)return;srvPost(o);try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
 const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
 function renderPreview(){const p={};p[T[S.tpl].slot]=prvLayer();pvR(p);$('#pvwName').textContent=T[S.tpl].name}
@@ -1159,14 +1161,15 @@ function openDr(v){
   $('#drT').textContent='Jalur output';const base=location.href.split('#')[0]+'#output';
   const card=(n,t,d,body)=>`<div class="oc"><div class="on">${n}</div><div><b>${t}</b><p>${d}</p>${body}</div></div>`;
   const url=(u,id)=>`<div class="code"><span>${esc(u)}</span><button class="btn sm" data-copy="${esc(u)}">Salin</button></div>`;
-  b.innerHTML=`<p>Program dikirim tanpa tombol dan tetap sinkron dengan controller. Pilih jalur sesuai peralatan.</p>
+  b.innerHTML=(DESK?'<div id="deskBox"><p class="note">Mendeteksi perangkat output di PC ini…</p></div><h3>Jalur lain</h3>':card('★','Aplikasi desktop Dioverlay <span class="tag">PC</span>','Untuk output langsung ke capture card Blackmagic DeckLink (SDI fill, internal key, atau key &amp; fill), NDI asli tanpa OBS, dan layar HDMI mana pun. Unduh installer Windows dari halaman Releases repo, lalu buka aplikasi Dioverlay.',`<button class="btn sm gold" data-ext="https://github.com/temanketawa1-hub/dioverlay/releases">Halaman unduhan</button>`))+`<p>Program dikirim tanpa tombol dan tetap sinkron dengan controller. Pilih jalur sesuai peralatan.</p>
   ${card(1,'Capture card · HDMI / SDI ke switcher','Grafis tayang layar penuh di monitor kedua (port HDMI PC). Sambungkan port itu ke capture card, ATEM, Roland atau switcher, lalu pakai key di sana.',`<div class="g2">${B('outscreen','green','Layar 2 · chroma hijau','gold')}${B('outscreen','black','Layar 2 · hitam (luma key)')}</div>`)}
-  ${card(2,'NDI ke jaringan','Browser tidak bisa memancarkan NDI sendiri. Dioverlay dimuat di OBS (plugin DistroAV) atau vMix (input Web Browser), lalu aplikasi itu memancarkannya sebagai NDI dengan alpha ke semua PC di jaringan.',url(base)+`<ol><li>OBS: tambah Browser Source 1920×1080 dengan alamat di atas, lalu Tools › DistroAV › Main Output.</li><li>vMix: Add Input › Web Browser dengan alamat di atas, lalu tombol NDI di input itu.</li></ol>`)}
+  ${DESK?'':card(2,'NDI ke jaringan','Browser tidak bisa memancarkan NDI sendiri. Dioverlay dimuat di OBS (plugin DistroAV) atau vMix (input Web Browser), lalu aplikasi itu memancarkannya sebagai NDI dengan alpha ke semua PC di jaringan.',url(base)+`<ol><li>OBS: tambah Browser Source 1920×1080 dengan alamat di atas, lalu Tools › DistroAV › Main Output.</li><li>vMix: Add Input › Web Browser dengan alamat di atas, lalu tombol NDI di input itu.</li></ol>`)}
   ${card(3,'Fullscreen di layar ini','Untuk tes cepat atau Window Capture.',`<div class="g3">${['green','blue','black'].map(k=>`<button class="btn sm" data-om="${k}">${{green:'Hijau',blue:'Biru',black:'Hitam'}[k]}</button>`).join('')}</div>`)}
   ${card(4,'Key &amp; Fill <span class="tag">PRO</span>','Dua sinyal terpisah seperti CG broadcast: Fill (warna grafis) dan Key (topeng putih-hitam). Masukkan keduanya ke downstream keyer ATEM / vMix untuk tepi grafis yang paling bersih, tanpa sisa warna hijau.',`<div class="g2">${B('outscreen','fill','Fill → layar 2','gold')}${B('outscreen','key','Key → layar 3')}</div><div class="g2" style="margin-top:6px">${B('outwin','fill','Jendela Fill','xs')}${B('outwin','key','Jendela Key','xs')}</div>`)}
   ${card(5,'Browser Source transparan','Langsung transparan di OBS, vMix, Streamlabs atau Wirecast, tanpa key.',url(base)+B('outwin','','↗ Buka Output Window','xs'))}
   ${card(6,'Kamera virtual ke Zoom / Meet / Teams','Grafis tampil di rapat online: masukkan Browser Source di atas ke OBS bersama kamera, lalu klik Start Virtual Camera dan pilih OBS Virtual Camera di Zoom.','')}
   <p class="note">Jalur 1 dan 4 membuka jendela tepat di layar kedua/ketiga (Chrome atau Edge, izinkan akses layar). Klik 2× jendela itu untuk layar penuh. Controller harus tetap terbuka.</p>`;
+ if(DESK)renderDesk();
  }else{
   $('#drT').textContent='Pengaturan';
   b.innerHTML=`<h3>Format output</h3><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>
@@ -1184,6 +1187,31 @@ function openDr(v){
   <h3>API (Stream Deck / skrip)</h3><p><code>dioverlayTrigger('TAKE')</code>, <code>'CLEAR'</code>, <code>'GOAL'</code>, <code>'KILL'</code> dengan <code>{team:'a'}</code>, <code>'REPLAY'</code>, <code>'SAVAGE'</code>, <code>'MODE_SPORT'</code>, <code>'MODE_ESPORTS'</code>.</p>
   <h3>Data</h3><p>Pembicara, scene, roster dan pengaturan disimpan di browser ini.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
  }
+}
+/* ---------- desktop app: device outputs ---------- */
+let deskInfo=null,deskMsg='';
+async function renderDesk(rescan){
+ const box=$('#deskBox');if(!box)return;
+ if(!deskInfo||rescan){try{deskInfo=await window.dioverlayDesktop.info()}catch(e){box.innerHTML='<p class="note">Gagal membaca perangkat: '+esc(e.message)+'</p>';return}}
+ const d=deskInfo.devices,run=deskInfo.running||[];
+ const fmt=`<select id="deskFmt" aria-label="Format">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>`;
+ const dl=d.decklink.devices.map(x=>`<div class="prow"><span>${esc(x.name)}</span><select data-dk="${x.index}" style="width:auto;padding:4px 6px"><option value="fill">Fill (grafis di atas hitam)</option>${x.internal?'<option value="internal">Internal key (di atas input SDI)</option>':''}${x.external?'<option value="external">Key &amp; Fill (2 SDI)</option>':''}</select>${B('dstart','decklink:'+x.index,'Mulai','xs gold')}</div>`).join('')||`<p class="note">${esc(d.decklink.error||'Tidak ada kartu Blackmagic terdeteksi.')}. Pasang <a href="#" data-ext="https://www.blackmagicdesign.com/support/family/capture-and-playback">Blackmagic Desktop Video</a>, lalu Deteksi ulang.</p>`;
+ const ds=d.displays.map(x=>`<div class="prow"><span>${esc(x.label)}</span><select data-ds="${x.id}" style="width:auto;padding:4px 6px"><option value="black">Hitam</option><option value="green">Hijau</option><option value="fill">Fill</option><option value="key">Key</option></select>${B('dstart','display:'+x.id,'Mulai','xs gold')}</div>`).join('');
+ box.innerHTML=`<div class="oc" style="border-color:#5d4714"><div class="on">★</div><div><b>Output perangkat di PC ini</b><p>Format ${fmt}</p>
+  ${run.length?`<label>Sedang berjalan</label>${run.map(r=>`<div class="prow"><span>● ${esc(r.label)}</span>${B('dstop',r.id,'Stop','xs red')}</div>`).join('')}`:''}
+  <label>Capture card Blackmagic DeckLink (SDI/HDMI out)</label>${dl}
+  <label>NDI ${d.ndi.available?'· '+esc(d.ndi.version||''):''}</label>${d.ndi.available?`<div class="prow"><input id="ndiName" value="Dioverlay" aria-label="Nama sumber NDI" style="flex:1">${B('dstart','ndi','Mulai NDI','xs gold')}</div><p class="note">Muncul di vMix, OBS, TriCaster dan NDI Studio Monitor di jaringan yang sama, lengkap dengan transparansi.</p>`:`<p class="note">NDI belum tersedia: ${esc(d.ndi.error||'CPU tidak didukung')}</p>`}
+  <label>Layar / port HDMI</label>${ds}
+  <label>Browser Source dari PC lain di jaringan</label>${(deskInfo.lanUrls.length?deskInfo.lanUrls:[deskInfo.localUrl]).map(u=>`<div class="code" style="margin-top:4px"><span>${esc(u)}</span><button class="btn sm" data-copy="${esc(u)}">Salin</button></div>`).join('')}
+  <div class="g2" style="margin-top:10px">${B('drescan','','Deteksi ulang','xs')}<span class="note" style="margin:0;align-self:center">${esc(deskMsg)}</span></div></div></div>`;
+}
+async function deskStart(a){
+ const[type,dev]=a.split(':'),mode=($('#deskFmt')||{}).value||S.fmt;let cfg={type,mode};
+ if(type==='decklink'){const x=deskInfo.devices.decklink.devices.find(z=>String(z.index)===dev);cfg={...cfg,device:+dev,label:x&&x.name,keying:(document.querySelector(`[data-dk="${dev}"]`)||{}).value||'fill'}}
+ else if(type==='display'){const x=deskInfo.devices.displays.find(z=>String(z.id)===dev);cfg={...cfg,displayId:dev,label:x&&x.label,bg:(document.querySelector(`[data-ds="${dev}"]`)||{}).value||'black'}}
+ else cfg.name=(($('#ndiName')||{}).value||'Dioverlay').trim();
+ deskMsg='Memulai…';renderDesk();
+ const r=await window.dioverlayDesktop.start(cfg);deskMsg=r.ok?'Aktif: '+r.label:'Gagal: '+r.error;toast(deskMsg);setTimeout(syncState,800);renderDesk(true);
 }
 async function openOutWin(kind,second){
  const u=location.href.split('#')[0]+'#output'+(kind?'-'+kind:'');let feat='width=1280,height=720';
@@ -1230,6 +1258,9 @@ const ACT={
  mode:(a)=>setMode(a),
  drawer:(a)=>openDr(a),
  outwin:(a)=>openOutWin(a||'',false),
+ dstart:(a)=>deskStart(a),
+ dstop:async(a)=>{await window.dioverlayDesktop.stop(a);deskMsg='Output dihentikan';renderDesk(true)},
+ drescan:()=>{deskMsg='';renderDesk(true)},
  outscreen:(a)=>openOutWin(a,true),
  take:()=>take(false),
  auto:()=>take(true),
@@ -1303,6 +1334,7 @@ document.addEventListener('click',e=>{
  if(g('#outX')){closeOut();return}
  if(x=g('[data-om]')){openOut(x.dataset.om);return}
  if(g('#drX')||e.target===$('#dr')){closeDr();return}
+ if(x=g('[data-ext]')){e.preventDefault();const u=x.dataset.ext;DESK?window.dioverlayDesktop.open(u):window.open(u,'_blank','noopener');return}
  if(x=g('[data-copy]')){const u=x.dataset.copy;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('Disalin'),()=>toast('Salin manual dari kotak di atas'));return}
  if(g('#rst')){try{localStorage.removeItem(KEY)}catch(_){}S=clone(DEF);S.program={};closeDr();renderAll();renderProgram();toast('Data contoh dipulihkan');return}
  if(g('[data-m="x"]')||e.target===$('#modal')){$('#modal').classList.remove('open');return}
@@ -1405,7 +1437,10 @@ if(OUT){
  addEventListener('dblclick',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
  if(window.opener){const h=document.createElement('div');h.className='outhint';h.textContent='Klik 2× untuk layar penuh'+(ok?' · '+ok.toUpperCase():'');document.body.appendChild(h);setTimeout(()=>h.remove(),4500)}
  outR=renderer($('#outL'),true);outR(S.program);
- if(bc)bc.onmessage=ev=>{const msg=ev.data||{};if(msg.S){S=msg.S;outR(S.program)}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;outR(S.program)}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ const viaSrv=/^https?:$/.test(location.protocol)&&location.port==='7070'&&!location.search.includes('local')&&!window.opener;
+ if(viaSrv){const es=new EventSource('/events');es.onmessage=ev=>{try{onMsg(JSON.parse(ev.data))}catch(_){}}}
+ else if(bc)bc.onmessage=ev=>onMsg(ev.data);
  if(!bc)addEventListener('storage',e=>{if(e.key===KEY){try{S=JSON.parse(e.newValue);outR(S.program)}catch(_){}}});
 }else{
  if(!bc)$('#syncV').textContent='lokal saja';

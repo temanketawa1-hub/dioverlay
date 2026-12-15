@@ -1,0 +1,35 @@
+{
+  "name": "dioverlay-desktop",
+  "productName": "Dioverlay",
+  "version": "1.0.0",
+  "description": "Dioverlay CG untuk PC: output NDI, DeckLink (SDI key & fill) dan layar HDMI",
+  "main": "main.js",
+  "author": "Dioverlay",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "node -e \"require('fs').mkdirSync('app',{recursive:true});require('fs').copyFileSync('../index.html','app/index.html')\"",
+    "start": "npm run sync && electron .",
+    "dist": "npm run sync && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run sync && electron-builder --mac",
+    "dist:linux": "npm run sync && electron-builder --linux AppImage"
+  },
+  "dependencies": {
+    "grandi": "^2.0.2"
+  },
+  "optionalDependencies": {
+    "macadam": "^2.0.18"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "id.dioverlay.desktop",
+    "productName": "Dioverlay",
+    "files": ["main.js", "preload.js", "outputs.js", "app/**", "package.json"],
+    "asarUnpack": ["node_modules/grandi/**", "node_modules/@grandi/**", "node_modules/macadam/**"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": "dmg" }
+  }
+}
