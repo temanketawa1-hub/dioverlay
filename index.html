@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dioverlay</title>
-<meta name="claude:search" content="Dioverlay is a live broadcast graphics controller with a dark interface and gold accent. An operator picks a template such as a lower third, name strap, scoreboard, ticker or full-screen card, edits it in a Preview monitor, and sends it to the Program monitor with Take or Auto. It works like a character generator or vMix/OBS title controller, with a speaker name bank, saved scenes and a chroma or transparent output view.">
+<meta name="claude:search" content="Dioverlay is a live broadcast graphics controller with a dark interface and gold accent, for sport and esports productions. An operator edits lower thirds, scoreboards, tickers, player lineups, VAR, analytics, esports top bars, 5v5 HUDs, player cams, draft and damage panels in a Preview monitor and sends them to Program with Take, or fires goals, kills, stingers and flashbumps live. It works like a character generator or vMix/OBS title controller, with a speaker name bank, scenes, camera input and a separate transparent output window.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap">
 <style>
@@ -14,44 +14,84 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Inter',system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 input,select,textarea{background:#101012;border:1px solid var(--ln);border-radius:8px;padding:9px 11px;font-size:16px;width:100%}
 @media(min-width:900px){input,select,textarea{font-size:14px}}
-input[type=color]{padding:2px;height:36px;width:44px}
+input[type=color]{padding:2px;height:36px;width:44px;flex:none}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold);flex:none}
 label{display:block;color:var(--mut);font-size:12.5px;margin:12px 0 6px}
+label.ck{display:flex;align-items:center;gap:8px;color:#ccc;font-size:13px}
 svg{display:block}
 
 /* app shell */
-.app{display:grid;grid-template-rows:64px minmax(0,1fr) 34px;height:100vh;min-height:720px}
-.top{display:flex;align-items:center;gap:18px;padding:0 18px;background:#0e0e10;border-bottom:1px solid var(--ln)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em}
+.app{display:grid;grid-template-rows:64px minmax(0,1fr) 34px;height:100vh;min-height:760px}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;background:#0e0e10;border-bottom:1px solid var(--ln)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em;flex:none}
 .brand svg{width:34px;height:34px}
-.nav{display:flex;gap:6px;margin-left:24px}
-.nav button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;color:#d6d6da;font-weight:500;min-height:42px}
+.nav{display:flex;gap:4px;margin-left:14px}
+.nav button{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;color:#d6d6da;font-weight:500;min-height:42px}
 .nav button.on{background:linear-gradient(#2a2312,#1d180c);border:1px solid #6b5216;color:var(--gold2)}
 .nav button:hover{background:var(--p2)}
-.nav svg,.rail svg{width:20px;height:20px}
+.nav svg{width:20px;height:20px}
+.mode{display:flex;background:#141416;border:1px solid var(--ln);border-radius:10px;padding:3px;gap:3px}
+.mode button{padding:7px 12px;border-radius:7px;font-weight:600;font-size:13px;color:#bbb;min-height:34px;white-space:nowrap}
+.mode button.on{background:var(--gold);color:#1a1405}
+.mode button.obs.on{background:#2f80ed;color:#fff}
 .sp{flex:1}
 .conn{display:flex;align-items:center;gap:8px;line-height:1.2;font-size:12.5px}
 .conn b{color:var(--green);font-weight:600;display:block;font-size:13.5px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);flex:none}
 .clock{font:600 22px/1 'Inter';font-variant-numeric:tabular-nums}
 .air{font-size:11.5px;font-weight:800;padding:4px 7px;border-radius:5px;background:#333;color:#999}
 .air.live{background:var(--red);color:#fff;box-shadow:0 0 14px rgba(229,56,59,.6)}
 
-.main{display:grid;grid-template-columns:78px 340px minmax(0,1.4fr) minmax(0,1fr) 312px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"rail lib mon mon props" "rail scenes bank take props";gap:10px;padding:10px}
-.rail{grid-area:rail;display:flex;flex-direction:column;gap:6px;background:var(--p1);border-radius:14px;padding:8px 6px}
-.rail button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:10px;color:#c9c9cf;font-size:12px}
-.rail button svg{width:26px;height:26px}
+.main{display:grid;grid-template-columns:78px 350px minmax(0,1.4fr) minmax(0,1fr) 312px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"rail lib mon mon props" "rail lib bank tk props";gap:10px;padding:10px;min-height:0}
+.rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;background:var(--p1);border-radius:14px;padding:8px 6px;overflow:auto}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:10px;color:#c9c9cf;font-size:11.5px}
+.rail button svg{width:24px;height:24px}
 .rail button.on{background:linear-gradient(#2a2312,#1d180c);color:var(--gold2);border:1px solid #5a4514}
 .rail button:hover{background:var(--p2)}
-.pn{background:var(--p1);border:1px solid #1f1f23;border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.pn{background:var(--p1);border:1px solid #1f1f23;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
 .ph{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
-.ph h2{margin:0;font-size:18px;font-weight:600;white-space:nowrap}.ph .tag,.bact .btn{white-space:nowrap}
+.ph h2{margin:0;font-size:18px;font-weight:600;white-space:nowrap}
 .ph small{color:var(--mut)}
-.tag{background:#2c2511;color:var(--gold2);font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:6px}
+.tag{background:#2c2511;color:var(--gold2);font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
 .body{padding:4px 16px 16px;overflow:auto;flex:1}
-.lib{grid-area:lib;contain:size}.mon{grid-area:mon}.props{grid-area:props}.bank{grid-area:bank}.take{grid-area:take}.scenes{grid-area:scenes}
+.lib{grid-area:lib}.mon{grid-area:mon}.props{grid-area:props}.bank{grid-area:bank}
+.tkcol{grid-area:tk;display:flex;flex-direction:column;gap:10px;min-height:0}
+.take{flex:none}.scenes{flex:1}
+
+/* control sections */
+.sec{border:1px solid #232327;border-radius:12px;margin-bottom:10px;background:#111113}
+.sec>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid #777;border-bottom:2px solid #777;transform:rotate(45deg);transition:transform .15s}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec .sb{padding:0 14px 14px}
+.sec .btn{white-space:normal;line-height:1.2;text-align:center}
+.sec label:first-child{margin-top:0}
+.bg{display:flex;flex-wrap:wrap;gap:6px}
+.bg .btn{flex:1 1 auto}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.big>div{background:#0c0c0e;border:1px solid var(--ln);border-radius:10px;padding:8px;text-align:center}
+.big b{display:block;font:700 34px/1.1 'Oswald',sans-serif;font-variant-numeric:tabular-nums}
+.big .r{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.prow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #1e1e22;font-size:13px}
+.prow b{width:30px;color:var(--gold2);font-family:'Oswald';flex:none}
+.prow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow em{font-style:normal;color:var(--mut);font-size:12px}
+.prow.dead span{opacity:.5;text-decoration:line-through}
+.log{list-style:none;margin:0;padding:0;font-size:12.5px;color:#c8c8ce;max-height:180px;overflow:auto}
+.log li{padding:5px 0;border-bottom:1px solid #1e1e22}
+.note{color:#8b8b94;font-size:12px;margin:8px 0 0}
+.drop{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed #3a3a40;border-radius:10px;padding:12px;color:#c8c8ce;font-size:13px;cursor:pointer;text-align:center}
+.drop:hover{border-color:var(--gold);color:var(--gold2)}
+.drop input{display:none}
+.scp{display:flex;flex-wrap:wrap;gap:6px;background:#1b170c;border:1px solid #5a4514;border-radius:10px;padding:10px;margin-top:10px}
+.scp>span{width:100%;font-size:12.5px;color:var(--gold2)}
 
 /* templates */
 .search{position:relative;margin:4px 0 10px}
@@ -65,18 +105,20 @@ svg{display:block}
 .tcard.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(226,167,46,.25)}
 .tcard span{display:block;padding:7px 10px 9px;font-size:12.5px;color:#ddd}
 .tcard .star{position:absolute;right:6px;top:5px;color:var(--gold2);font-size:15px;line-height:1;padding:2px;z-index:3}
+.tcard .oa{position:absolute;left:6px;top:6px;z-index:3;font-size:10px;font-weight:800;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px}
 
-/* frames: every graphic is sized in cqw so it scales with the frame */
+/* frames */
 .frame{position:relative;aspect-ratio:16/9;container-type:size;overflow:hidden;background:#000;width:100%}
 .frame .stage{position:absolute;inset:0}
 .frame .layer{position:absolute;inset:0;pointer-events:none}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:80;overflow:hidden}
 .mini{background:linear-gradient(160deg,#25252b,#0c0c0e)}
 .bd{position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 40%,#2c3546,#0d1119 70%)}
 .bd svg{width:100%;height:100%}
 .bd-checker{background:repeating-conic-gradient(#2a2a2e 0 25%,#1c1c20 0 50%) 0 0/24px 24px}
 .bd-green{background:#00b140}.bd-black{background:#000}
 .bd-img{background-size:cover;background-position:center}
-.safe{position:absolute;inset:5% 5%;border:1px dashed rgba(255,255,255,.35);pointer-events:none;display:none}
+.safe{position:absolute;inset:5% 5%;border:1px dashed rgba(255,255,255,.35);pointer-events:none;display:none;z-index:90}
 .safe::after{content:"";position:absolute;inset:4.4% 3.3%;border:1px dashed rgba(255,214,90,.35)}
 .showsafe .safe{display:block}
 
@@ -93,10 +135,10 @@ svg{display:block}
 .ib{display:grid;place-items:center;width:36px;height:34px;border-radius:8px;color:#bbb}
 .ib:hover,.ib.on{background:var(--p3);color:var(--gold2)}
 .ib svg{width:18px;height:18px}
-.onair{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 4px 2px}
+.onair{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 4px 2px}
 .onair .lbl{color:var(--mut);font-size:12.5px}
-.lchip{display:flex;align-items:center;gap:6px;background:#2a1416;border:1px solid #6d2427;color:#ffd7d7;border-radius:999px;padding:3px 4px 3px 11px;font-size:12.5px}
-.lchip button{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#ffb3b3}
+.lchip{display:flex;align-items:center;gap:4px;background:#2a1416;border:1px solid #6d2427;color:#ffd7d7;border-radius:999px;padding:2px 3px 2px 10px;font-size:12px}
+.lchip button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#ffb3b3}
 .lchip button:hover{background:#5a1d1e}
 .keys{color:#77777f;font-size:12px;margin-left:auto}
 kbd{background:var(--p3);border-radius:4px;padding:1px 6px;font:600 11px 'Inter';color:#ccc}
@@ -114,28 +156,32 @@ kbd{background:var(--p3);border-radius:4px;padding:1px 6px;font:600 11px 'Inter'
 .seg svg{width:18px;height:18px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .logo{display:flex;gap:8px;align-items:center}
-.logo .lp{width:64px;height:40px;border-radius:8px;background:#0f0f11;border:1px solid var(--ln);display:grid;place-items:center;overflow:hidden}
+.logo .lp{width:64px;height:40px;border-radius:8px;background:#0f0f11;border:1px solid var(--ln);display:grid;place-items:center;overflow:hidden;flex:none}
 .logo .lp svg,.logo .lp img{height:28px;width:auto;max-width:56px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:9px;background:var(--p3);font-weight:500;min-height:40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:9px;background:var(--p3);font-weight:500;min-height:40px;white-space:nowrap}
 .btn:hover{background:#2f2f34}
 .btn.gold{background:linear-gradient(#f0b93c,#d99a1e);color:#1a1405;font-weight:700}
 .btn.gold:hover{filter:brightness(1.08)}
 .btn.red{background:#3a1517;color:#ffbdbd}
-.btn.sm{min-height:34px;padding:6px 11px;font-size:13px}
+.btn.sm{min-height:36px;padding:6px 11px;font-size:13px}
+.btn.xs{min-height:30px;padding:4px 9px;font-size:12px;border-radius:7px}
+.btn.air{background:#5a1d1e;color:#fff;box-shadow:inset 0 0 0 1px var(--red)}
+.btn.sel{background:var(--gold);color:#1a1405;font-weight:600}
+.btn.full{width:100%}
 .score{display:flex;align-items:center;gap:6px}
 .score input{text-align:center;font-weight:700}
 .score button{width:38px;height:38px;flex:none;border-radius:8px;background:var(--p3);font-size:18px}
 .hint{color:#7d7d86;font-size:12px;margin-top:6px}
 .range{display:flex;gap:10px;align-items:center}
 .range input[type=range]{accent-color:var(--gold);padding:0;border:0;background:none}
-.range output{width:52px;text-align:end;color:#ccc;font-variant-numeric:tabular-nums}
+.range output{width:52px;text-align:end;color:#ccc;font-variant-numeric:tabular-nums;flex:none}
 
 /* name bank */
 .blist{display:flex;flex-direction:column;gap:4px}
 .brow{display:grid;grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) auto 36px;align-items:center;gap:12px;padding:7px 10px;border-radius:10px;border:1px solid transparent}
 .brow:hover{background:#18181b}
 .brow.sel{background:linear-gradient(90deg,#2a2210,#18150c);border-color:#5d4714}
-.av{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#1a1405}
+.av{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#1a1405;flex:none}
 .brow b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow .jb{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick{padding:6px 14px;border-radius:999px;background:var(--p3);font-size:13px;font-weight:600;min-height:32px;min-width:72px}
@@ -147,14 +193,14 @@ kbd{background:var(--p3);border-radius:4px;padding:1px 6px;font:600 11px 'Inter'
 .bact{display:flex;gap:6px;margin-left:auto}
 
 /* take card */
-.tk{display:flex;flex-direction:column;gap:10px;padding:12px;height:100%}
-.who{flex:1;display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:linear-gradient(120deg,#1c1c20 55%,#2a2210);position:relative;overflow:hidden;min-height:96px}
+.tk{display:flex;flex-direction:column;gap:8px;padding:10px}
+.who{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;background:linear-gradient(120deg,#1c1c20 55%,#2a2210);position:relative;overflow:hidden;min-height:84px}
 .who::after{content:"";position:absolute;right:-20px;top:-10px;bottom:-10px;width:70px;background:repeating-linear-gradient(115deg,rgba(226,167,46,.55) 0 6px,transparent 6px 16px);transform:skewX(-15deg)}
-.who .av{color:#1a1405;width:62px;height:62px;font-size:22px;border-radius:12px}
-.who b{display:block;font-size:19px;font-weight:600}
+.who .av{width:56px;height:56px;font-size:20px;border-radius:12px;color:#1a1405}
+.who b{display:block;font-size:18px;font-weight:600}
 .who span{color:#c8c8ce}
-.who small{display:block;color:var(--gold2);font-size:12px;margin-top:4px}
-.takeb{min-height:50px;font-size:18px}
+.who small{display:block;color:var(--gold2);font-size:12px;margin-top:3px}
+.takeb{min-height:48px;font-size:18px}
 .tk .r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 
 /* scenes */
@@ -168,11 +214,12 @@ kbd{background:var(--p3);border-radius:4px;padding:1px 6px;font:600 11px 'Inter'
 .addsc:hover{border-color:var(--gold);color:var(--gold2)}
 
 /* status */
-.stat{display:flex;align-items:center;gap:16px;padding:0 18px;border-top:1px solid var(--ln);background:#0e0e10;color:#bbb;font-size:12.5px}
+.stat{display:flex;align-items:center;gap:14px;padding:0 18px;border-top:1px solid var(--ln);background:#0e0e10;color:#bbb;font-size:12.5px;white-space:nowrap;overflow:hidden}
 .stat .dot{width:9px;height:9px}
-.stat i{width:1px;height:16px;background:var(--ln)}
+.stat i{width:1px;height:16px;background:var(--ln);flex:none}
+.stat .ok{color:var(--green)}
 
-/* drawer + output mode */
+/* drawer, output, modal */
 .dr{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.55)}
 .dr.open{display:flex;justify-content:flex-end}
 .drp{width:min(520px,100%);height:100%;background:var(--p1);border-left:1px solid var(--ln);display:flex;flex-direction:column}
@@ -185,11 +232,12 @@ kbd{background:var(--p3);border-radius:4px;padding:1px 6px;font:600 11px 'Inter'
 .outm{position:fixed;inset:0;z-index:80;display:none;background:#000}
 .outm.open{display:block}
 .outm .frame{position:absolute;inset:0;margin:auto;max-height:100%;max-width:calc(100vh*16/9);height:auto}
-.outm .ex{position:absolute;right:12px;top:12px;z-index:5;opacity:.15}
+.outm .ex{position:absolute;right:12px;top:12px;z-index:95;opacity:.15}
 .outm:hover .ex{opacity:1}
-body.out{background:transparent}
-body.out .app,body.out .dr{display:none}
+html.out,body.out{background:transparent}
+body.out .app,body.out .dr,body.out .toast{display:none}
 body.out .outm{display:block;background:transparent}
+body.out .outm .frame{max-width:none;max-height:none;width:100vw;height:100vh;aspect-ratio:auto;background:transparent}
 body.out .outm .ex{display:none}
 .toast{position:fixed;left:50%;bottom:52px;translate:-50% 0;background:#26262b;border:1px solid #3a3a40;padding:10px 16px;border-radius:10px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
@@ -200,14 +248,15 @@ body.out .outm .ex{display:none}
 .modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .sample{color:#6f6f78;font-size:11.5px;padding:6px 16px 10px}
 
-@media(max-width:1280px){.main{grid-template-columns:70px 290px minmax(0,1.4fr) minmax(0,1fr) 280px}.bank .ph small{display:none}.nav button span{display:none}}
+@media(max-width:1380px){.nav button span{display:none}.conn{display:none}}
+@media(max-width:1280px){.main{grid-template-columns:70px 320px minmax(0,1.4fr) minmax(0,1fr) 280px}.bank .ph small{display:none}}
 @media(max-width:1080px){
  .app{height:auto;min-height:0;grid-template-rows:auto auto auto}
- .top{flex-wrap:wrap;padding:10px 14px;gap:10px}.nav{margin-left:0;order:3;width:100%;overflow-x:auto}.conn{display:none}
- .main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"rail" "mon" "take" "props" "bank" "lib" "scenes"}
+ .top{flex-wrap:wrap;padding:10px 14px;gap:10px}.nav{margin-left:0;order:3;overflow-x:auto}.mode{order:4}
+ .main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"rail" "mon" "tk" "lib" "props" "bank"}
  .rail{flex-direction:row;overflow-x:auto}.rail button{flex:1 0 64px}
- .pn{max-height:none}.body{overflow:visible}.lib{contain:none}
- .stat{flex-wrap:wrap;padding:8px 14px}
+ .pn{max-height:none}.body{overflow:visible}
+ .stat{flex-wrap:wrap;padding:8px 14px;white-space:normal}
 }
 @media(max-width:640px){.mons{grid-template-columns:minmax(0,1fr)}.brow{grid-template-columns:38px minmax(0,1fr) auto 34px}.brow .jb{display:none}.keys{display:none}}
 
@@ -215,6 +264,7 @@ body.out .outm .ex{display:none}
 .pos{position:absolute}
 .g{--d:600ms}
 .g b,.g small,.g span{white-space:nowrap}
+.fix{position:absolute;inset:0}
 /* lower third modern */
 .ltm{display:flex;height:5.8cqw;filter:drop-shadow(0 .4cqw .8cqw rgba(0,0,0,.45))}
 .ltm-s{width:2.4cqw;background:linear-gradient(var(--a2),var(--a));transform:skewX(-22deg);margin-right:-.4cqw}
@@ -223,17 +273,14 @@ body.out .outm .ex{display:none}
 .ltm-b b{display:block;font:800 1.95cqw/1.05 var(--gf);color:#fff;text-transform:uppercase;letter-spacing:.01em}
 .ltm-b small{display:block;font:500 1.02cqw/1.4 var(--gf);color:#d5d5d8;margin-top:.25cqw}
 .ltm-e{width:3.4cqw;margin-left:-2.4cqw;background:repeating-linear-gradient(115deg,var(--a) 0 .45cqw,transparent .45cqw 1cqw);clip-path:polygon(2.2cqw 0,100% 0,calc(100% - 2.2cqw) 100%,0 100%)}
-/* lower third minimal */
 .ltn{padding:.6cqw 0;text-shadow:0 .15cqw .5cqw rgba(0,0,0,.7)}
 .ltn b{display:flex;align-items:center;gap:.8cqw;font:700 2.3cqw/1.1 var(--gf);color:#fff}
 .ltn b::before{content:"";width:.7cqw;height:.7cqw;border-radius:50%;background:var(--a);box-shadow:0 0 .8cqw var(--a)}
 .ltn i{display:block;height:.18cqw;width:100%;background:linear-gradient(90deg,var(--a),transparent);margin:.5cqw 0}
 .ltn small{display:block;font:500 1.15cqw/1.3 var(--gf);color:#e8e8ea;padding-left:1.5cqw}
-/* name strap bold */
 .nsb{display:flex;flex-direction:column;align-items:flex-start;filter:drop-shadow(0 .3cqw .7cqw rgba(0,0,0,.5))}
 .nsb b{background:linear-gradient(90deg,var(--a2),var(--a));color:#121212;font:900 2.1cqw/1 'Oswald',var(--gf);text-transform:uppercase;padding:.8cqw 3.2cqw .8cqw 1.6cqw;clip-path:polygon(0 0,100% 0,calc(100% - 1.4cqw) 100%,0 100%)}
 .nsb small{background:#111;color:#fff;font:600 1.05cqw/1 var(--gf);padding:.65cqw 2.6cqw .65cqw 1.6cqw;margin-left:1cqw;clip-path:polygon(0 0,100% 0,calc(100% - 1cqw) 100%,0 100%)}
-/* name strap elegant */
 .nse{position:relative;padding:1cqw 6cqw 1cqw 1.8cqw;background:linear-gradient(90deg,rgba(8,8,10,.92) 55%,transparent)}
 .nse::before,.nse::after{content:"";position:absolute;left:0;right:0;height:.12cqw;background:linear-gradient(90deg,var(--a),transparent)}
 .nse::before{top:0}.nse::after{bottom:0}
@@ -242,12 +289,14 @@ body.out .outm .ex{display:none}
 /* scoreboard football */
 .sbf{display:flex;align-items:stretch;height:3.4cqw;font-family:'Oswald',var(--gf);filter:drop-shadow(0 .3cqw .6cqw rgba(0,0,0,.5))}
 .sbf .tm{display:flex;align-items:center;gap:.6cqw;background:rgba(14,14,16,.95);color:#fff;font-weight:600;font-size:1.55cqw;padding:0 1cqw}
+.sbf .tl{height:2.2cqw;width:auto}
 .sbf .cl{width:.45cqw;align-self:stretch}
 .sbf .sc{background:#fff;color:#111;font-weight:700;font-size:1.8cqw;display:flex;align-items:center;padding:0 1cqw;gap:.6cqw;font-variant-numeric:tabular-nums}
-.sbf .tmr{background:linear-gradient(var(--a2),var(--a));color:#111;font-weight:700;font-size:1.55cqw;display:flex;align-items:center;padding:0 1cqw;font-variant-numeric:tabular-nums}
+.sbf .tmr{background:linear-gradient(var(--a2),var(--a));color:#111;font-weight:700;font-size:1.55cqw;display:flex;align-items:center;gap:.4cqw;padding:0 1cqw;font-variant-numeric:tabular-nums}
+.sbf .tmr em{font-style:normal;background:#111;color:var(--a2);font-size:1.1cqw;padding:.1cqw .35cqw}
 .sbf .pd{background:#111;color:var(--a2);font-size:1.1cqw;display:flex;align-items:center;padding:0 .8cqw}
 .sbf .lg{height:2.2cqw;display:flex;align-items:center;padding:0 .8cqw;background:rgba(14,14,16,.95)}
-/* scoreboard esports */
+/* scoreboard esports simple */
 .sbe{display:flex;flex-direction:column;align-items:center;font-family:'Oswald',var(--gf);filter:drop-shadow(0 .3cqw .7cqw rgba(0,0,0,.55))}
 .sbe .bar{display:flex;align-items:stretch;height:4.2cqw}
 .sbe .tm{display:flex;align-items:center;width:15cqw;padding:0 1.6cqw;color:#fff;font-size:1.7cqw;font-weight:600;background:linear-gradient(90deg,rgba(14,14,16,.95),rgba(30,30,34,.95))}
@@ -263,16 +312,188 @@ body.out .outm .ex{display:none}
 .fsc .lg{height:6cqw;display:flex;justify-content:center;margin-bottom:2cqw}
 .fsc b{display:block;font:700 6.2cqw/1 var(--gf);color:#fff;letter-spacing:-.02em}
 .fsc small{display:block;font:500 1.6cqw/1.4 var(--gf);color:var(--a2);margin-top:1.2cqw}
-/* ticker */
 .tkr{display:flex;width:100cqw;height:3.6cqw;background:rgba(10,10,12,.94);box-shadow:inset 0 .18cqw 0 var(--a)}
 .tkr .lb{flex:none;display:flex;align-items:center;padding:0 2cqw 0 3cqw;background:linear-gradient(var(--a2),var(--a));color:#111;font:800 1.4cqw/1 'Oswald',var(--gf);text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 1.2cqw) 100%,0 100%)}
 .tkr .vw{flex:1;overflow:hidden;display:flex;align-items:center}
 .tkr .run{display:inline-block;padding-left:100%;font:500 1.4cqw/1 var(--gf);color:#fff;animation:tick var(--spd,22s) linear infinite}
 @keyframes tick{to{transform:translateX(-100%)}}
-/* logo bug */
 .bug{display:flex;align-items:center;gap:.8cqw;padding:.6cqw .9cqw;background:rgba(10,10,12,.55);border-radius:.5cqw;border:.1cqw solid rgba(255,255,255,.15)}
 .bug .lg{height:2.6cqw;display:flex}
 .bug span{font:800 1cqw/1 var(--gf);color:#fff;background:var(--red);padding:.35cqw .55cqw;border-radius:.3cqw}
+
+/* sport modules */
+.panel{position:absolute;background:rgba(12,12,14,.95);color:#fff;font:500 1.05cqw/1.35 var(--gf);filter:drop-shadow(0 .4cqw .8cqw rgba(0,0,0,.45))}
+.spp{left:50%;bottom:5cqw;translate:-50% 0;width:42cqw;border-top:.22cqw solid var(--a);padding:1cqw 1.4cqw}
+.spp small{color:#aaa;font-size:.95cqw}
+.spp .h{display:flex;justify-content:space-between;font:600 1.5cqw 'Oswald';margin:.3cqw 0 .5cqw}
+.hbar{display:flex;height:.8cqw;border-radius:.4cqw;overflow:hidden;background:var(--cb)}
+.hbar b{background:var(--ca)}
+.slu{left:3cqw;top:8cqw;width:25cqw;border-left:.4cqw solid var(--tc)}
+.slu h4{margin:0;display:flex;justify-content:space-between;align-items:center;padding:.9cqw 1.2cqw;background:linear-gradient(90deg,var(--tc),rgba(0,0,0,0) 130%);font:700 1.6cqw 'Oswald'}
+.slu h4 small{font:500 .95cqw var(--gf)}
+.slu ol{list-style:none;margin:0;padding:.5cqw 0}
+.slu li{display:grid;grid-template-columns:2.6cqw 1fr auto;gap:.6cqw;align-items:center;padding:.28cqw 1.2cqw;font-size:1.1cqw}
+.slu li b{color:var(--a2);font:600 1.2cqw 'Oswald'}
+.slu li em{font-style:normal;color:#aaa;font-size:.9cqw}
+.slu .bn{padding:.6cqw 1.2cqw 1cqw;color:#aaa;font-size:.85cqw;border-top:.08cqw solid #333;white-space:normal}
+.spc{right:4cqw;bottom:11cqw;display:flex;height:7cqw;background:none}
+.spc .n{width:7cqw;display:grid;place-items:center;background:var(--tc);font:700 3.6cqw 'Oswald'}
+.spc .i{background:rgba(12,12,14,.95);padding:1cqw 2.6cqw 1cqw 1.4cqw;display:flex;flex-direction:column;justify-content:center;box-shadow:inset 0 -.22cqw 0 var(--a)}
+.spc .i b{font:800 2cqw/1.1 var(--gf);text-transform:uppercase}
+.spc .i span{color:#ccc;font-size:1.1cqw;margin-top:.3cqw}
+.svar{right:3cqw;top:8cqw;width:25cqw}
+.svar h5{margin:0;background:linear-gradient(90deg,var(--a2),var(--a));color:#111;font:700 1.9cqw 'Oswald';padding:.4cqw 1.2cqw;letter-spacing:.12em}
+.svar p{margin:0;padding:.7cqw 1.2cqw 0;font-size:1.25cqw}
+.svar p+p{color:var(--a2);font-weight:700;padding-bottom:1cqw}
+.sref{right:3cqw;bottom:10cqw;width:40cqw;border-top:.25cqw solid var(--a)}
+.sref svg{width:100%;height:auto}
+.san{right:3cqw;top:8cqw;width:34cqw;padding:1.2cqw 1.4cqw;border-top:.25cqw solid var(--a)}
+.san h5{margin:0 0 .8cqw;font:600 1.5cqw 'Oswald'}
+.san .rw{display:grid;grid-template-columns:3.6cqw 1fr 3.6cqw;gap:.8cqw;align-items:center;text-align:center;margin:.5cqw 0}
+.san .rw>b{font:600 1.4cqw 'Oswald'}
+.san .rw.ph{grid-template-columns:1fr auto auto auto;text-align:left}
+.san .rw.ph b{font:600 1.05cqw var(--gf)}
+.san svg{width:100%;height:auto}
+.san .wpb{display:flex;height:1.6cqw;border-radius:.8cqw;overflow:hidden;margin-top:.4cqw}
+.san .lgd{display:flex;justify-content:space-between;margin-top:.4cqw;color:#ccc}
+.sfs{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,6,8,.8)}
+.sfs .cd{width:62cqw;background:rgba(14,14,16,.97);border-top:.35cqw solid var(--a);padding:2cqw 2.4cqw;color:#fff;font-family:var(--gf)}
+.sfs h3{margin:0 0 1.2cqw;font:700 2.4cqw 'Oswald'}
+.sfs table{width:100%;border-collapse:collapse;font-size:1.3cqw}
+.sfs th{color:var(--a2);text-align:left;padding:.5cqw .6cqw;font-weight:600;border-bottom:.1cqw solid #444}
+.sfs td{padding:.55cqw .6cqw;border-bottom:.08cqw solid #2a2a2e}
+.sfs tr.hl td{color:var(--a2);font-weight:700}
+.sfs svg{width:100%;height:auto}
+.sar .wall{position:absolute;left:30cqw;top:28cqw;width:26cqw;height:16cqw;border:.35cqw dashed rgba(255,255,255,.85);border-radius:50%;transform:perspective(40cqw) rotateX(62deg)}
+.sar .wl{position:absolute;left:33cqw;top:47cqw;background:rgba(12,12,14,.85);color:#fff;font:600 1cqw var(--gf);padding:.3cqw .7cqw}
+.sar .carpet{position:absolute;left:52cqw;bottom:4cqw;width:34cqw;height:7cqw;display:grid;place-items:center;background:linear-gradient(90deg,transparent,rgba(226,167,46,.6),transparent);color:#fff;font:700 3.2cqw 'Oswald';transform:perspective(30cqw) rotateX(55deg);letter-spacing:.3em}
+.sar .spot{position:absolute;left:44cqw;top:20cqw;width:12cqw;height:16cqw;border-radius:50%;background:radial-gradient(rgba(255,240,180,.55),transparent 68%)}
+.sar .tag{position:absolute;left:48cqw;top:15cqw;background:rgba(12,12,14,.9);border-left:.3cqw solid var(--a);color:#fff;font:700 1.15cqw var(--gf);padding:.4cqw .8cqw}
+.sar .tag::after{content:"";position:absolute;left:1cqw;top:100%;width:.12cqw;height:3cqw;background:var(--a)}
+.sar .safe2{position:absolute;inset:5%;border:.12cqw dashed rgba(255,255,255,.6)}
+.sar .safe2::after{content:"Safe area";position:absolute;left:.6cqw;top:.4cqw;color:#fff;font:600 .9cqw var(--gf)}
+.sar .mm{position:absolute;right:2cqw;bottom:2cqw;width:20cqw;background:rgba(12,12,14,.9);padding:.6cqw;color:#fff;font:600 .9cqw var(--gf)}
+.sar .mm svg{width:100%;height:auto;margin-top:.3cqw}
+.dr0{animation:drift 2.6s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(var(--dx),var(--dy))}}
+
+/* esports modules */
+.etop{position:absolute;left:50%;top:0;translate:-50% 0;display:flex;flex-direction:column;align-items:stretch;font-family:'Oswald',var(--gf);color:#fff;filter:drop-shadow(0 .4cqw .8cqw rgba(0,0,0,.5))}
+.etop .r1,.etop .r3{display:flex;gap:1cqw;align-items:center;justify-content:space-between;background:rgba(10,10,12,.9);padding:.25cqw 1.2cqw;font-size:.95cqw}
+.etop .r2{display:flex;align-items:stretch;height:4.6cqw}
+.etop .tb{display:flex;align-items:center;gap:.8cqw;width:17cqw;padding:0 1.2cqw;background:linear-gradient(90deg,rgba(14,14,16,.97),rgba(30,30,34,.97))}
+.etop .tb.l{box-shadow:inset .5cqw 0 0 var(--ca)}
+.etop .tb.r{flex-direction:row-reverse;box-shadow:inset -.5cqw 0 0 var(--cb)}
+.etop .fl{font-size:2cqw;line-height:1;display:flex;align-items:center}
+.etop .fl img{height:2.6cqw;width:auto}
+.etop .nm{font-size:2cqw;font-weight:700}
+.pips{display:flex;gap:.45cqw;margin:0 .3cqw}
+.pips i{width:.75cqw;height:.75cqw;border:.12cqw solid #888;transform:rotate(45deg)}
+.pips i.w{background:var(--a);border-color:var(--a)}
+.etop .sc{width:5.2cqw;display:grid;place-items:center;font-size:3cqw;font-weight:700;background:#0b0b0d;font-variant-numeric:tabular-nums}
+.etop .cr{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 1.6cqw;background:linear-gradient(var(--a2),var(--a));color:#111;line-height:1.1}
+.etop .cr b{font-size:1.25cqw}.etop .cr small{font-size:.85cqw}
+.etop .clk{background:#fff;color:#111;padding:.05cqw .8cqw;font-weight:700;font-size:1.35cqw;font-variant-numeric:tabular-nums}
+.etop .gl{background:#111;border:.1cqw solid var(--a);color:var(--a2);padding:.05cqw .6cqw}
+.etop em{font-style:normal;color:#999}
+.etop .ob{display:flex;gap:.7cqw;align-items:center}
+.etop .ob i{font-style:normal;color:var(--a2)}
+.etour{position:absolute;right:1.4cqw;top:1.2cqw;display:flex;align-items:center;gap:.8cqw;background:rgba(10,10,12,.9);padding:.45cqw .9cqw;font-family:'Oswald',var(--gf);color:#fff}
+.etour .bdg{background:var(--a);color:#111;font-weight:700;font-size:1.05cqw;padding:.15cqw .55cqw}
+.etour small{display:block;font-size:.75cqw;color:#aaa;line-height:1.1}
+.etour b{display:block;font-size:1cqw;line-height:1.1}
+.etour .sp{border-left:.1cqw solid #444;padding-left:.8cqw;font-size:1cqw;color:#ddd}
+.ehud{position:absolute;top:15cqw;width:15cqw;display:flex;flex-direction:column;gap:.35cqw;font-family:var(--gf);color:#fff}
+.ehud.l{left:.8cqw}.ehud.r{right:.8cqw}
+.ehud .hd{display:flex;justify-content:space-between;font:600 .9cqw 'Oswald';padding:.2cqw .6cqw;background:var(--tc)}
+.ep{background:rgba(10,10,12,.9);padding:.35cqw .5cqw;border-left:.25cqw solid var(--tc)}
+.ehud.r .ep{border-left:0;border-right:.25cqw solid var(--tc)}
+.ep.dead{opacity:.5;filter:grayscale(1)}
+.ep.spot{box-shadow:inset 0 0 0 .12cqw var(--a2)}
+.ep .a{display:flex;justify-content:space-between;font-size:.8cqw;font-weight:700}
+.ep .a span+span{color:#aaa;font-weight:500}
+.ep .b{display:flex;align-items:center;gap:.5cqw;margin-top:.2cqw}
+.ep .av2{position:relative;width:2.2cqw;height:2.2cqw;display:grid;place-items:center;background:#2a2a30;font:700 .8cqw var(--gf);border-radius:.2cqw;flex:none}
+.ep .av2 i{position:absolute;right:-.2cqw;bottom:-.2cqw;width:.6cqw;height:.6cqw;border-radius:50%;background:#555}
+.ep .av2 i.rdy{background:var(--a2);box-shadow:0 0 .5cqw var(--a2)}
+.ep .md{flex:1}
+.ep .md span{font-size:.75cqw;color:#ccc}
+.ep .hp{height:.35cqw;background:#333;margin-top:.15cqw}
+.ep .hp i{display:block;height:100%;background:#3ccf6e}
+.ep .k{font:600 .85cqw var(--gf)}
+.ecam{position:absolute;bottom:1cqw;width:30cqw;background:rgba(10,10,12,.94);color:#fff;font-family:var(--gf);border-top:.25cqw solid var(--tc)}
+.ecam.l{left:1cqw}.ecam.r{right:1cqw}
+.ecam .bd2{display:flex;height:10.5cqw}
+.ecam.r .bd2{flex-direction:row-reverse}
+.ecam .vd{position:relative;width:15cqw;background:#15151a;display:grid;place-items:center;overflow:hidden;flex:none}
+.ecam .vd video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ecam .sim{color:#666;display:flex;flex-direction:column;align-items:center;gap:.3cqw;font-size:.8cqw}
+.ecam .sim svg{width:4cqw;height:4cqw}
+.ecam .ctg{position:absolute;left:.4cqw;top:.4cqw;background:var(--tc);font:700 .7cqw var(--gf);padding:.1cqw .4cqw;z-index:2}
+.ecam .st{flex:1;padding:.7cqw .9cqw;display:flex;flex-direction:column;gap:.35cqw}
+.ecam .hr b{display:block;font:600 1.4cqw/1.1 'Oswald'}
+.ecam .hr small{font-size:.75cqw;color:var(--a2)}
+.ecam .lv{display:flex;justify-content:space-between;font-size:.8cqw;color:#aaa}
+.ecam .kd{display:grid;grid-template-columns:repeat(3,1fr);gap:.3cqw;text-align:center}
+.ecam .kd span{display:block;font-size:.6cqw;color:#aaa}
+.ecam .kd b{font:600 1.4cqw 'Oswald'}
+.ecam .ft{display:flex;align-items:center;gap:.6cqw;padding:.35cqw .9cqw;background:#0b0b0d}
+.ecam.r .ft{justify-content:flex-end;text-align:right}
+.ecam .ft small{display:block;font-size:.6cqw;color:#999}
+.ecam .ft b{font:600 1.1cqw 'Oswald'}
+.ecam .ft .fl{font-size:1.5cqw}
+.emini{position:absolute;left:1cqw;top:1.2cqw;width:15cqw;height:15cqw;border:.15cqw solid #444;background:#111}
+.emini svg{width:100%;height:100%}
+.emini span{position:absolute;left:.4cqw;bottom:.3cqw;font:700 .7cqw var(--gf);color:#aaa}
+.ewp{left:50%;bottom:2cqw;translate:-50% 0;width:34cqw;padding:.6cqw 1cqw;font:600 1.1cqw 'Oswald'}
+.ewp .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4cqw}
+.ewp .hd small{font:500 .8cqw var(--gf);color:#aaa}
+.exr svg{position:absolute;inset:0;width:100%;height:100%}
+.epn{left:50%;top:52%;translate:-50% -50%;width:66cqw;border-top:.3cqw solid var(--a);padding:1.6cqw 2cqw}
+.epn .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2cqw}
+.epn h3{margin:0;font:600 1.8cqw 'Oswald'}
+.epn .bdg{background:var(--a);color:#111;font:700 .9cqw var(--gf);padding:.2cqw .6cqw}
+.bans{display:flex;justify-content:space-between;gap:2cqw;margin-bottom:1.2cqw;font-size:1cqw;flex-wrap:wrap}
+.ban{display:inline-block;background:#2a1416;color:#ff9b9b;text-decoration:line-through;padding:.2cqw .5cqw;margin:.2cqw}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
+.pk{display:flex;justify-content:space-between;align-items:center;padding:.55cqw .8cqw;background:#18181c;margin-bottom:.4cqw;border-left:.3cqw solid var(--ca);font-size:1.05cqw}
+.picks .a .pk{border-left:0;border-right:.3cqw solid var(--cb)}
+.pk b{font-size:1.25cqw}.pk small{color:#999}.pk em{font-style:normal;color:var(--a2)}
+.veto{display:grid;grid-template-columns:repeat(7,1fr);gap:.6cqw}
+.vc{background:#18181c;padding:1.2cqw .4cqw;text-align:center}
+.vc b{display:block;font:600 1.3cqw 'Oswald';margin-bottom:.5cqw}
+.vc span{font-size:.7cqw;padding:.15cqw .35cqw;white-space:normal}
+.vc .ban2{background:#3a1517;color:#ff9b9b}.vc .pick{background:#11331f;color:#7be3a2}.vc .dec{background:var(--a);color:#111}
+.dmr{display:grid;grid-template-columns:17cqw 6cqw 1fr 6cqw;gap:1cqw;align-items:center;font-size:1cqw;margin:.35cqw 0}
+.dmr small{color:#999}
+.dmr .br{height:.8cqw;background:#222}.dmr .br i{display:block;height:100%}
+.mv{position:absolute;inset:0;display:flex;padding:2cqw}
+.mv.full{padding:0}
+.mv video,.mv img{display:block;max-height:100%}
+.mv.full video,.mv.full img{width:100%;height:100%;object-fit:contain}
+.mcam{position:absolute;inset:0;background:#000}
+.mcam video{width:100%;height:100%;object-fit:cover}
+.mcam .nos{position:absolute;inset:0;display:grid;place-items:center;color:#777;font:600 1.4cqw var(--gf)}
+
+/* fx */
+.kf{position:absolute;right:1.4cqw;top:5.2cqw;display:flex;flex-direction:column;gap:.35cqw;align-items:flex-end}
+.kfi{display:flex;gap:.6cqw;align-items:center;background:rgba(10,10,12,.92);color:#fff;font:600 1.1cqw 'Oswald';padding:.35cqw .8cqw;border-right:.35cqw solid;animation:a-slide-right .4s both}
+.kfi .s{background:var(--a);color:#111;padding:0 .4cqw}
+.fxb{position:absolute;left:50%;top:11cqw;translate:-50% 0;background:rgba(10,10,12,.95);color:#fff;font:600 1.6cqw 'Oswald';padding:.6cqw 1.8cqw;box-shadow:inset 0 -.25cqw 0 var(--a);animation:a-slide-up .4s both;white-space:nowrap}
+.fxb.g{background:linear-gradient(var(--a2),var(--a));color:#111}
+.fxb.r{box-shadow:inset 0 -.25cqw 0 #e5383b}.fxb.b{box-shadow:inset 0 -.25cqw 0 #2f80ed}
+.fxb.sp{top:19cqw;font-size:1.4cqw}.fxb.ob{top:15.5cqw;font-size:1.4cqw;box-shadow:inset 0 -.25cqw 0 #a855f7}
+.fxb.bye{animation:a-fade .35s reverse both}
+.led{position:absolute;inset:0;box-shadow:inset 0 0 4cqw 1.2cqw var(--lc);animation:led .3s steps(2) 8 both}
+@keyframes led{50%{opacity:0}}
+.bmp{position:absolute;inset:0;overflow:hidden}
+.bmp i{position:absolute;top:-10%;bottom:-10%;left:-20%;width:140%;transform:skewX(-18deg) translateX(-130%);animation:bmp 2.9s cubic-bezier(.7,0,.3,1) both}
+.bmp i.p1{background:linear-gradient(90deg,var(--a2),var(--a))}
+.bmp i.p2{background:#0d0d0f;top:22%;bottom:22%;animation-delay:.08s}
+.bmp .t{position:absolute;inset:0;display:grid;place-items:center;font:700 italic 8.5cqw/1 'Oswald',sans-serif;color:#fff;text-shadow:0 .3cqw 1.2cqw rgba(0,0,0,.6);animation:bmt 2.9s both}
+.bmp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@keyframes bmp{0%{transform:skewX(-18deg) translateX(-130%)}20%,80%{transform:skewX(-18deg) translateX(0)}100%{transform:skewX(-18deg) translateX(130%)}}
+@keyframes bmt{0%,14%{opacity:0;transform:scale(1.5)}26%,78%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(.9)}}
 
 /* animations */
 @keyframes a-slide-left{from{transform:translateX(-30cqw);opacity:0}}
@@ -281,14 +502,13 @@ body.out .outm .ex{display:none}
 @keyframes a-fade{from{opacity:0}}
 @keyframes a-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes a-zoom{from{transform:scale(.6);opacity:0}}
-@keyframes a-cut{from{opacity:1}}
 .g[class*=" in-"]{animation-duration:var(--d);animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
 .g[class*=" out-"]{animation-duration:var(--d);animation-timing-function:cubic-bezier(.6,0,.8,.2);animation-fill-mode:both;animation-direction:reverse}
 .in-slide-left,.out-slide-left{animation-name:a-slide-left}.in-slide-right,.out-slide-right{animation-name:a-slide-right}
 .in-slide-up,.out-slide-up{animation-name:a-slide-up}.in-fade,.out-fade{animation-name:a-fade}
 .in-wipe,.out-wipe{animation-name:a-wipe}.in-zoom,.out-zoom{animation-name:a-zoom}
 .out-cut{animation:none!important;opacity:0}
-@media(prefers-reduced-motion:reduce){.g{animation-duration:1ms!important}.tkr .run{animation:none;padding-left:2cqw}}
+@media(prefers-reduced-motion:reduce){.g,.kfi,.fxb,.bmp i,.bmp .t{animation-duration:1ms!important}.tkr .run{animation:none;padding-left:2cqw}.dr0{animation:none}}
 </style>
 </head>
 <body>
@@ -299,8 +519,14 @@ body.out .outm .ex{display:none}
    <button class="on" data-v="graphics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Graphics</span></button>
    <button data-v="scenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Scenes</span></button>
    <button data-v="output"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z"/></svg><span>Output</span></button>
-   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Settings</span></button>
   </nav>
+  <div class="mode" id="modeSw">
+   <button data-act="mode" data-a="sport">Sport</button>
+   <button data-act="mode" data-a="esports">Esports WEC</button>
+   <button class="obs" data-act="obs" title="Latar monitor transparan, seperti OBS">OBS Clean</button>
+   <button data-act="outwin" title="Buka jendela Clean Output terpisah (sinkron otomatis)">↗ Output Window</button>
+  </div>
   <div class="sp"></div>
   <div class="conn"><span class="dot"></span><div><b>Connected</b>Studio 1</div></div>
   <div class="clock" id="clock">00:00:00</div>
@@ -310,8 +536,10 @@ body.out .outm .ex{display:none}
  <div class="main">
   <nav class="rail" id="rail">
    <button class="on" data-p="templates"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Templates</button>
-   <button data-p="media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>Media</button>
-   <button data-p="scenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>Scenes</button>
+   <button data-p="sport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/><path d="M12 3v4M16 10l4.5-1.5M14.5 15l2.5 4M9.5 15 7 19M8 10 3.5 8.5"/></svg>Sport</button>
+   <button data-p="esports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9h12a4 4 0 0 1 3.9 4.8l-.8 4a2.5 2.5 0 0 1-4.4 1L15 17H9l-1.7 1.8a2.5 2.5 0 0 1-4.4-1l-.8-4A4 4 0 0 1 6 9z"/><path d="M8 12v3M6.5 13.5h3M15.5 13h.01M17.5 14.5h.01"/></svg>Esports</button>
+   <button data-p="media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Media</button>
+   <button data-p="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>Kamera</button>
    <button data-p="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.7 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A4.5 4.5 0 0 0 21 11c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Brand</button>
    <button data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
   </nav>
@@ -326,12 +554,12 @@ body.out .outm .ex{display:none}
      <div class="mtools">
       <button class="ib" id="safeBtn" title="Safe area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8" rx="1" stroke-dasharray="2 2"/></svg></button>
       <button class="ib" id="bdBtn" title="Ganti latar monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M12 4v16"/></svg></button>
-      <button class="ib" id="upBtn" title="Perbarui grafis yang sedang tayang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="ib" id="upBtn" title="Perbarui grafis yang sedang tayang (U)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
      </div>
     </div>
     <div class="mbox">
      <div class="mhd pgm"><span class="d"></span>Program<small id="pgmFmt">1080p60</small></div>
-     <div class="frame pgmf" id="pgm"><div class="stage bdh"></div><div class="layer" id="pgmL"></div><div class="safe"></div></div>
+     <div class="frame pgmf" id="pgm"><div class="stage bdh"></div><div class="layer" id="pgmL"></div><div class="fx" id="pgmFx"></div><div class="safe"></div></div>
      <div class="mtools">
       <button class="ib" id="outBtn" title="Mode output layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button class="ib" id="clrBtn" title="Keluarkan semua (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -352,34 +580,32 @@ body.out .outm .ex{display:none}
    <div class="body"><div class="blist" id="blist"></div></div>
   </section>
 
-  <section class="pn take"><div class="tk">
-   <div class="who" id="who"></div>
-   <button class="btn gold takeb" id="takeBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>Take</button>
-   <div class="r">
-    <button class="btn" id="autoBtn" title="Tayang lalu keluar otomatis (A)">((•)) Auto</button>
-    <button class="btn" id="nextBtn" title="Pembicara berikutnya (N)">Next ›</button>
-    <button class="btn red" id="outSlotBtn" title="Keluarkan grafis ini">Out</button>
-   </div>
-  </div></section>
-
-  <section class="pn scenes">
-   <div class="ph"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><h2>Scenes</h2></div>
-   <div class="body"><div class="sgrid" id="sgrid"></div></div>
-  </section>
+  <div class="tkcol">
+   <section class="pn take"><div class="tk">
+    <div class="who" id="who"></div>
+    <button class="btn gold takeb" id="takeBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>Take</button>
+    <div class="r">
+     <button class="btn" id="autoBtn" title="Tayang lalu keluar otomatis (A)">((•)) Auto</button>
+     <button class="btn" id="nextBtn" title="Pembicara berikutnya (N)">Next ›</button>
+     <button class="btn red" id="outSlotBtn" title="Keluarkan grafis ini">Out</button>
+    </div>
+   </div></section>
+   <section class="pn scenes">
+    <div class="ph" style="padding-bottom:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><h2>Scenes</h2></div>
+    <div class="body"><div class="sgrid" id="sgrid"></div></div>
+   </section>
+  </div>
  </div>
 
  <footer class="stat">
-  <span class="dot"></span><b style="color:#ddd">Ready</b><i></i><span id="fmtS">1080p60</span><i></i><span id="pgmS">PGM: kosong</span>
-  <span class="sp"></span><span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>N</kbd> Next · <kbd>Esc</kbd> Clear</span>
+  <span class="dot"></span><b style="color:#ddd">Ready</b><i></i><span id="fmtS">1080p60</span><i></i><span>Render <b id="fpsV">60</b> FPS</span><i></i><span>Video aktif <b id="vidV">0</b></span><i></i><span>Sync <b class="ok" id="syncV">dioverlay READY</b></span><i></i><span id="pgmS">PGM: kosong</span>
+  <span class="sp"></span><span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>J</kbd> Jam · <kbd>B</kbd> Bump · <kbd>K</kbd> Kill · <kbd>Esc</kbd> Clear</span>
  </footer>
 </div>
 
 <div class="dr" id="dr"><div class="drp"><div class="ph"><h2 id="drT"></h2><span class="sp"></span><button class="ib" id="drX" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="body" id="drB"></div></div></div>
-
 <div class="modal" id="modal"><div class="card" id="mcard"></div></div>
-
-<div class="outm" id="outm"><button class="btn sm ex" id="outX">Keluar (Esc)</button><div class="frame" id="outF"><div class="stage" id="outBg"></div><div class="layer" id="outL"></div></div></div>
-
+<div class="outm" id="outm"><button class="btn sm ex" id="outX">Keluar (Esc)</button><div class="frame" id="outF"><div class="stage" id="outBg"></div><div class="layer" id="outL"></div><div class="fx" id="outFx"></div></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 
@@ -389,26 +615,50 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0');
+const toSec=c=>{const[m,s]=String(c||'0:0').split(':').map(n=>+n||0);return m*60+s};
+const mmss=t=>pad(Math.floor(t/60))+':'+pad(t%60);
+const OUT=location.hash==='#output';
 
 let mk=0;
 const mark=(a='#e2a72e')=>{const i=++mk;return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset="1" stop-color="#9a9aa0"/></linearGradient><linearGradient id="tg${i}" x1="0" x2="1"><stop offset="0" stop-color="${a}" stop-opacity=".15"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><path d="M30 12h30a38 38 0 0 1 0 76H38l10-15h12a23 23 0 0 0 0-46H42z" fill="url(#dg${i})"/><path d="M14 24l48 26-48 26z" fill="url(#tg${i})" opacity=".55"/><path d="M34 35l30 15-30 15z" fill="${a}"/></svg>`};
 
+/* ---------- templates ---------- */
+const FX={fix:1,live:1,def:{x:0,y:0,align:'left'}};
 const TPL=[
  {id:'lt-modern',name:'Lower Third Modern',cat:'lt',slot:'lt',fav:1,def:{x:96,y:850,align:'left'}},
  {id:'lt-minimal',name:'Lower Third Minimal',cat:'lt',slot:'lt',def:{x:110,y:845,align:'left'}},
  {id:'strap-bold',name:'Name Strap Bold',cat:'lt',slot:'lt',def:{x:96,y:840,align:'left'}},
  {id:'strap-elegant',name:'Name Strap Elegant',cat:'lt',slot:'lt',def:{x:0,y:850,align:'left'}},
- {id:'score-football',name:'Scoreboard Football',cat:'score',slot:'score',def:{x:96,y:60,align:'left'}},
- {id:'score-esports',name:'Scoreboard Esports',cat:'score',slot:'score',def:{x:960,y:30,align:'center'}},
+ {id:'score-football',name:'Scoreboard Football',cat:'score',slot:'score',live:1,def:{x:96,y:60,align:'left'}},
+ {id:'score-esports',name:'Scoreboard Esports',cat:'score',slot:'score',live:1,def:{x:960,y:30,align:'center'}},
  {id:'full-thanks',name:'Full Screen Title',cat:'full',slot:'full',def:{x:0,y:0,align:'left'}},
  {id:'ticker',name:'News Ticker',cat:'ticker',slot:'ticker',def:{x:0,y:1010,align:'left'}},
- {id:'bug',name:'Logo Bug Live',cat:'bug',slot:'bug',def:{x:1830,y:56,align:'right'}}
+ {id:'bug',name:'Logo Bug Live',cat:'bug',slot:'bug',def:{x:1830,y:56,align:'right'}},
+ {id:'sp-poss',name:'Penguasaan Bola',cat:'sport',slot:'stat',...FX,anim:'slide-up'},
+ {id:'sp-lineup',name:'Lineup Tim',cat:'sport',slot:'panel',...FX,anim:'slide-left'},
+ {id:'sp-card',name:'Kartu Pemain',cat:'sport',slot:'card',...FX,anim:'slide-right'},
+ {id:'sp-var',name:'VAR',cat:'sport',slot:'var',...FX,anim:'slide-right'},
+ {id:'sp-ref',name:'Goal-line / Offside 3D',cat:'sport',slot:'ref',...FX,anim:'zoom'},
+ {id:'sp-an',name:'Analitik',cat:'sport',slot:'an',...FX,anim:'slide-right'},
+ {id:'sp-fs',name:'Formasi / Klasemen',cat:'sport',slot:'full',...FX,anim:'fade'},
+ {id:'sp-ar',name:'AR Lapangan',cat:'sport',slot:'ar',...FX,anim:'fade'},
+ {id:'es-top',name:'Esports Top Bar',cat:'esports',slot:'etop',...FX,anim:'slide-up'},
+ {id:'es-hud',name:'HUD 5v5',cat:'esports',slot:'ehud',...FX,anim:'fade'},
+ {id:'es-cam',name:'Player Cam',cat:'esports',slot:'ecam',...FX,anim:'slide-up'},
+ {id:'es-mini',name:'Zona Minimap',cat:'esports',slot:'emini',...FX,anim:'fade'},
+ {id:'es-wp',name:'Win Probability',cat:'esports',slot:'ewp',...FX,anim:'slide-up'},
+ {id:'es-xray',name:'X-Ray & Utility',cat:'esports',slot:'ear',...FX,anim:'fade'},
+ {id:'es-draft',name:'Pick & Ban / Veto',cat:'esports',slot:'epanel',...FX,anim:'zoom'},
+ {id:'es-dmg',name:'Damage Breakdown',cat:'esports',slot:'epanel',...FX,anim:'zoom'},
+ {id:'media-video',name:'Video Overlay',cat:'media',slot:'video',...FX,anim:'fade'},
+ {id:'media-img',name:'Gambar Sendiri',cat:'media',slot:'img',...FX,anim:'fade'},
+ {id:'cam',name:'Kamera / Capture',cat:'media',slot:'cam',...FX,anim:'cut'}
 ];
 const T=Object.fromEntries(TPL.map(t=>[t.id,t]));
-const MINI={lt:{x:70,y:620,scale:200},'strap-elegant':{x:0,y:620,scale:200},'score-football':{x:60,y:400,scale:190},'score-esports':{x:960,y:330,scale:185,align:'center'},ticker:{y:440},bug:{x:1860,y:380,scale:320,align:'right'}};
-const CATS=[['all','All'],['lt','Lower Third'],['score','Scoreboard'],['full','Full Screen'],['ticker','Ticker'],['bug','Logo']];
-const SLOTS=['full','score','lt','ticker','bug'];
-const SLOTN={full:'Full Screen',score:'Scoreboard',lt:'Lower Third',ticker:'Ticker',bug:'Logo'};
+const CATS=[['all','All'],['lt','Lower Third'],['score','Scoreboard'],['sport','Sport'],['esports','Esports'],['full','Full Screen'],['ticker','Ticker'],['media','Media'],['bug','Logo']];
+const SLOTS=['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','img','epanel','full','bug'];
+const SLOTN={cam:'Kamera',ar:'AR',video:'Video',ear:'X-Ray',emini:'Minimap',ehud:'HUD',ecam:'Player Cam',etop:'Top Bar',score:'Scoreboard',stat:'Stat',panel:'Lineup',an:'Analitik',card:'Kartu',var:'VAR',ref:'Wasit',ewp:'Win %',lt:'Lower Third',ticker:'Ticker',img:'Gambar',epanel:'Panel Esports',full:'Full Screen',bug:'Logo'};
 const ACC=['#e2a72e','#f2f2f2','#6b7280','#e5383b','#2f80ed','#16a34a'];
 const ANIMS=[['slide-left','Slide In Left'],['slide-right','Slide In Right'],['slide-up','Slide Up'],['fade','Fade'],['wipe','Wipe'],['zoom','Zoom'],['cut','Cut']];
 const FIELDS={
@@ -419,16 +669,33 @@ const FIELDS={
  ticker:[['label','Label'],['text','Teks berjalan','area'],['speed']],
  bug:[['bugText','Teks badge']]
 };
-const fieldsOf=id=>FIELDS[id]||FIELDS[T[id].cat];
+const fieldsOf=id=>FIELDS[id]||FIELDS[T[id].cat]||[];
 
+/* ---------- default data ---------- */
+const ROSTER={h:[[1,'Arif Hidayat','GK'],[2,'Bayu Saputra','RB'],[5,'Fajar Nugroho','CB'],[4,'Galih Permana','CB'],[3,'Hendra Kusuma','LB'],[6,'Ilham Ramadhan','DM'],[8,'Joko Santoso','CM'],[10,'Kevin Mahendra','AM'],[7,'Lutfi Hakim','RW'],[9,'Rizky Aditya','ST'],[11,'Maulana Putra','LW'],[20,'Dani Kurnia','CM']],a:[[1,'Nanda Wijaya','GK'],[2,'Oki Firmansyah','RB'],[4,'Putra Ananta','CB'],[5,'Rendi Gunawan','CB'],[3,'Surya Dinata','LB'],[8,'Tegar Prakoso','CM'],[6,'Umar Syahputra','DM'],[10,'Vino Alamsyah','AM'],[7,'Wahyu Kurniawan','RW'],[9,'Yoga Pratama','ST'],[11,'Zaki Maulidin','LW'],[17,'Eko Prasetyo','FW']]};
+const P=(ign,role,hero,lv,hp,ult,k,d,a,dmg)=>({ign,role,hero,lv,hp,ult,dead:0,k,d,a,dmg});
+const EDATA={
+ moba:{bans:{h:['Fanny','Ling','Harith','Zhuxin','Chip'],a:['Hayabusa','Nolan','Aurora','Mathilda','Suyou']},
+  h:[P('ZENDAYA','EXP LANE','Cici',9,85,1,0,1,3,34200),P('KUJOU','JUNGLE','Fredrinn',12,92,1,0,2,3,41800),P('NORA','MID LANE','Valentina',9,78,0,2,3,1,48900),P('UNOHANA','ROAMER','Mathilda',11,88,1,1,0,1,18400),P('MIEKO','GOLD LANE','Bruno',10,95,1,0,2,0,52100)],
+  a:[P('CINNYYY','ROAMER','Kaja',12,90,1,2,0,3,24500),P('VIVIAN','JUNGLE','Alpha',11,84,1,3,1,3,64200),P('VIVAL','MID LANE','Zhuxin',13,100,1,2,1,2,71800),P('FUMI EKO','GOLD LANE','Moskov',12,76,0,0,1,2,58900),P('CHEL','EXP LANE','Esmeralda',12,96,1,1,0,4,49300)],
+  items:['Holy Crystal','Blade of Despair','Winter Crown','Malefic Roar','Immortality','Divine Glaive']},
+ fps:{veto:[['ASCENT','BAN · TIM A','ban'],['BIND','BAN · TIM B','ban'],['HAVEN','PICK · MAP 1','pick'],['SPLIT','PICK · MAP 2','pick'],['LOTUS','BAN · TIM A','ban'],['SUNSET','BAN · TIM B','ban'],['ICEBOX','DECIDER · MAP 3','dec']],
+  h:[P('ZENDAYA','DUELIST','Jett',1,100,1,16,9,4,245),P('KUJOU','CONTROLLER','Omen',1,85,1,11,10,9,178),P('NORA','INITIATOR','Sova',1,100,0,13,8,11,196),P('UNOHANA','SENTINEL','Cypher',1,62,1,14,11,3,214),P('MIEKO','FLEX','Raze',1,100,1,15,10,6,228)],
+  a:[P('CINNYYY','SENTINEL','Killjoy',1,100,1,12,13,5,184),P('VIVIAN','INITIATOR','Breach',1,45,0,15,14,10,212),P('VIVAL','CONTROLLER','Viper',1,90,1,14,12,6,205),P('FUMI EKO','FLEX','KAY/O',1,78,1,10,15,8,161),P('CHEL','DUELIST','Neon',1,100,1,18,11,4,259)],
+  items:['Vandal + Heavy Shield','Operator + Full Utility','Phantom + 2x Flash','1v3 CLUTCH SITUATION','ECO THRIFTY ROUND']}
+};
 const DEF={
  tpl:'lt-modern',
- data:{name:'Dio Ifanto',title:'Technical Director',teamA:'GARUDA',teamB:'ELANG',scoreA:0,scoreB:0,clock:'00:00',period:'BABAK 1',colorA:'#e5383b',colorB:'#2f80ed',headline:'Thank You',sub:'Sampai jumpa di acara berikutnya',label:'Info',text:'Selamat datang di siaran langsung Studio 1. Ikuti terus perkembangan acara malam ini.',speed:22,bugText:'LIVE'},
+ data:{name:'Dio Ifanto',title:'Technical Director',teamA:'GARUDA',teamB:'ELANG',scoreA:0,scoreB:0,clock:'00:00',period:'1H',extra:0,colorA:'#e5383b',colorB:'#2f80ed',logoA:null,logoB:null,headline:'Thank You',sub:'Sampai jumpa di acara berikutnya',label:'Info',text:'Selamat datang di siaran langsung Studio 1. Ikuti terus perkembangan acara malam ini.',speed:22,bugText:'LIVE'},
  style:{accent:'#e2a72e',align:'left',x:96,y:850,scale:100,opacity:100,animIn:'slide-left',animOut:'fade',dur:600,autoSec:6},
- logo:null,bg:'studio',safe:false,fmt:'1080p60',bankSel:null,
+ logo:null,bg:'studio',safe:false,fmt:'1080p60',bankSel:null,obs:false,open:{score:1,layers:1,vid:1,cam:1},
  bank:[['Dio Ifanto','Technical Director'],['Ratna Prameswari','Moderator'],['Budi Santoso','Narasumber'],['Andi Wijaya','Direktur Utama'],['Siti Nurhaliza','Host'],['Rudi Hartono','Narasumber'],['Maya Lestari','Komisaris'],['Fajar Nugroho','Kepala Divisi Produksi'],['Indah Permata','Co-Host'],['Hendra Saputra','Wakil Direktur'],['Lina Kusuma','Narasumber'],['Agus Salim','Pembawa Doa']].map(([name,title])=>({id:uid(),name,title})),
- scenes:null,program:{}
+ scenes:null,program:{},
+ m:{mode:'sport',auto:true,roster:ROSTER,team:'h',ek:'h',evp:0,svo:0,svi:11,poss:55,stats:{h:{sh:0,on:0,co:0,fo:0,xg:0},a:{sh:0,on:0,co:0,fo:0,xg:0}},anMode:'stat',mom:[],fmt:'4-3-3',fsMode:'formasi',varCat:'Possible Penalty',varDec:'Pengecekan sedang berlangsung',ref:'glt',ar:{wall:0,carpet:0,spot:0,tag:0,safe:0,mini:0},arSpon:'SPONSOR',card:{k:'h',i:9},log:[],scorer:null,
+  e:{genre:'moba',bo:3,game:'GAME 1',wins:{h:0,a:0},gold:{h:25.1,a:34.5},obj:{h:{t:1,u:0,l:0},a:{t:2,u:1,l:1}},cam:{h:4,a:4},team:'h',badge:'WEC 26',day:'DAY 1',round:'UB ROUND 1',casters:'CONIS & NEVINNE',spon:'ZENTARA',turret:'GOLDEN TURRET',title:'MOBILE LEGENDS',sub:'WEC26 BANTEN',flagH:'🇹🇷',flagA:'🇮🇩',streak:0,data:EDATA},
+  vid:{pos:'tr',size:35,loop:true,mute:true,src:null,name:''},img:{pos:'tr',size:25,src:null},stinger:null,bump:'REPLAY',camRes:'720'}
 };
+DEF.m.mom=Array.from({length:18},(_,i)=>+(Math.sin(i*1.3+1)*.6).toFixed(2));
 DEF.scenes=[
  {id:uid(),name:'01. Opening',tpl:'full-thanks',data:{...DEF.data,headline:'Selamat Datang',sub:'Studio 1 · Siaran Langsung'},style:{...DEF.style,x:0,y:0,animIn:'fade',dur:800}},
  {id:uid(),name:'02. Speaker',tpl:'lt-modern',data:{...DEF.data},style:{...DEF.style}},
@@ -440,13 +707,27 @@ DEF.bankSel=DEF.bank[0].id;
 const KEY='dioverlay.v1';
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.data){S=clone(DEF)}else{S={...clone(DEF),...S,data:{...DEF.data,...S.data},style:{...DEF.style,...S.style}}}
+const mergeM=(m)=>{const d=clone(DEF.m);if(!m)return d;const r={...d,...m};r.e={...d.e,...(m.e||{})};r.vid={...d.vid,...(m.vid||{}),src:null};r.img={...d.img,...(m.img||{})};r.ar={...d.ar,...(m.ar||{})};r.stinger=null;return r};
+if(!S||!S.data){S=clone(DEF)}else{S={...clone(DEF),...S,data:{...DEF.data,...S.data},style:{...DEF.style,...S.style},m:mergeM(S.m),open:{...DEF.open,...(S.open||{})}}}
+if(!OUT){const p={...S.program};delete p.video;delete p.cam;S.program=p}
 let saveT;
-const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c={...S,bg:String(S.bg).startsWith('data:')?'studio':S.bg};localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}},250)};
+const save=()=>{if(OUT)return;clearTimeout(saveT);saveT=setTimeout(()=>{const c={...S,m:{...S.m,vid:{...S.m.vid,src:null},stinger:null}};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){try{c.bg='studio';c.m={...c.m,img:{...c.m.img,src:null}};localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}},300)};
+
+/* ---------- helpers for sport/esports ---------- */
+const M=()=>S.m,E=()=>S.m.e,ED=()=>S.m.e.data[S.m.e.genre];
+const TC=k=>(k==='h'?S.data.teamA:S.data.teamB)||(k==='h'?'HOME':'AWAY');
+const COL=k=>k==='h'?S.data.colorA:S.data.colorB;
+const minute=()=>Math.floor(toSec(S.data.clock)/60)+1;
+
+/* streams + media available to this window (output window borrows from the controller) */
+window.DIO_STREAMS=window.DIO_STREAMS||{};
+const STREAMS=()=>{try{if(OUT&&window.opener&&window.opener.DIO_STREAMS)return window.opener.DIO_STREAMS}catch(e){}return window.DIO_STREAMS};
 
 /* ---------- graphic rendering ---------- */
-function shade(hex,p){let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(p>0?(255-v)*p:v*p))));return'#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1)}
+function shade(hex,p){hex=/^#[0-9a-f]{6}$/i.test(hex)?hex:'#e2a72e';let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v+(p>0?(255-v)*p:v*p))));return'#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1)}
+const safeCol=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#888';
 const logoH=()=>S.logo?`<img src="${esc(S.logo)}" alt="">`:mark(S.style.accent);
+const img=(src,cls)=>src?`<img class="${cls||''}" src="${esc(src)}" alt="">`:'';
 function gfxInner(tpl,d,st){
  const L=`<span class="lg">${S.logo?`<img src="${esc(S.logo)}" alt="">`:mark(st.accent)}</span>`;
  switch(tpl){
@@ -454,83 +735,194 @@ function gfxInner(tpl,d,st){
   case'lt-minimal':return`<div class="ltn"><b>${esc(d.name)}</b><i></i><small>${esc(d.title)}</small></div>`;
   case'strap-bold':return`<div class="nsb"><b>${esc(d.name)}</b><small>${esc(d.title)}</small></div>`;
   case'strap-elegant':return`<div class="nse"><b>${esc(d.name)}</b><small>${esc(d.title)}</small></div>`;
-  case'score-football':return`<div class="sbf">${L}<div class="tm"><i class="cl" style="background:${esc(d.colorA)}"></i>${esc(d.teamA)}</div><div class="sc">${+d.scoreA||0}<span style="opacity:.4">-</span>${+d.scoreB||0}</div><div class="tm">${esc(d.teamB)}<i class="cl" style="background:${esc(d.colorB)}"></i></div><div class="tmr">${esc(d.clock)}</div><div class="pd">${esc(d.period)}</div></div>`;
-  case'score-esports':return`<div class="sbe" style="--ca:${esc(d.colorA)};--cb:${esc(d.colorB)}"><div class="bar"><div class="tm a">${esc(d.teamA)}</div><div class="sc">${+d.scoreA||0}<span style="opacity:.45">-</span>${+d.scoreB||0}</div><div class="tm b">${esc(d.teamB)}</div></div><div class="sub">${esc(d.period)}</div></div>`;
+  case'score-football':return`<div class="sbf">${L}<div class="tm"><i class="cl" style="background:${safeCol(d.colorA)}"></i>${img(d.logoA,'tl')}${esc(d.teamA)}</div><div class="sc">${+d.scoreA||0}<span style="opacity:.4">-</span>${+d.scoreB||0}</div><div class="tm">${esc(d.teamB)}${img(d.logoB,'tl')}<i class="cl" style="background:${safeCol(d.colorB)}"></i></div><div class="tmr">${esc(d.clock)}${+d.extra?`<em>+${+d.extra}</em>`:''}</div><div class="pd">${esc(d.period)}</div></div>`;
+  case'score-esports':return`<div class="sbe" style="--ca:${safeCol(d.colorA)};--cb:${safeCol(d.colorB)}"><div class="bar"><div class="tm a">${esc(d.teamA)}</div><div class="sc">${+d.scoreA||0}<span style="opacity:.45">-</span>${+d.scoreB||0}</div><div class="tm b">${esc(d.teamB)}</div></div><div class="sub">${esc(d.period)}</div></div>`;
   case'full-thanks':return`<div class="fsc"><div>${L}<b>${esc(d.headline)}</b><small>${esc(d.sub)}</small></div></div>`;
   case'ticker':return`<div class="tkr" style="--spd:${Math.max(6,+d.speed||22)}s"><div class="lb">${esc(d.label)}</div><div class="vw"><span class="run">${esc(d.text)}</span></div></div>`;
   case'bug':return`<div class="bug">${L}<span>${esc(d.bugText)}</span></div>`;
  }
+ return liveInner(tpl);
+}
+
+/* sport + esports + media graphics read the shared live state */
+const fpos=f=>{const L=f.split('-').map(Number),r=[[6,50]];L.forEach((m,j)=>{const x=22+j*(68/Math.max(1,L.length-1));for(let i=0;i<m;i++)r.push([x,(i+1)*100/(m+1)])});return r};
+const lcg=s=>()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;
+const pitch='<rect width="120" height="78" fill="#1d6636" rx="2"/><g stroke="#fff8" fill="none" stroke-width=".6"><rect x="2" y="2" width="116" height="74"/><line x1="60" y1="2" x2="60" y2="76"/><circle cx="60" cy="39" r="9"/><rect x="2" y="21" width="16" height="36"/><rect x="102" y="21" width="16" height="36"/></g>';
+const tb=(h,rows,hl)=>'<table><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.map(r=>`<tr class="${hl&&hl(r)?'hl':''}">`+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>';
+const srow=(l,a,b,f)=>{const t=(+a)+(+b)||1;return`<div class="rw"><b>${f?(+a).toFixed(1):+a}</b><div><div style="opacity:.8">${esc(l)}</div><div class="hbar" style="margin-top:.25cqw"><b style="width:${a/t*100}%"></b></div></div><b>${f?(+b).toFixed(1):+b}</b></div>`};
+function sportWp(){const m=toSec(S.data.clock)/60,st=M().stats,z=.9*((+S.data.scoreA||0)-(+S.data.scoreB||0))*(1+m/45)+.5*(st.h.xg-st.a.xg),p=1/(1+Math.exp(-z)),d=Math.round(26*(1-Math.abs(2*p-1))),h=Math.round((100-d)*p);return[h,d,100-d-h]}
+function esWp(){const e=E(),diff=((+S.data.scoreA||0)-(+S.data.scoreB||0))*1.8+(e.gold.h-e.gold.a)*2.4+(e.wins.h-e.wins.a)*4;return Math.max(8,Math.min(92,Math.round(50+diff)))}
+const flag=k=>{const l=k==='h'?S.data.logoA:S.data.logoB;return l?`<img src="${esc(l)}" alt="">`:esc(k==='h'?E().flagH:E().flagA)};
+const camSim=c=>`<div class="sim"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="32" cy="22" r="11"/><path d="M12 56c0-11 9-18 20-18s20 7 20 18"/><path d="M19 20c0-8 6-13 13-13s13 5 13 13" stroke="${c}" stroke-width="3"/></svg><span>PLAYER CAM</span></div>`;
+function liveInner(tpl){
+ const m=M(),d=S.data,cv=`--ca:${safeCol(d.colorA)};--cb:${safeCol(d.colorB)}`;
+ switch(tpl){
+  case'sp-poss':{const v=+m.poss;return`<div class="panel spp" style="${cv}"><small>Penguasaan bola</small><div class="h"><span>${esc(TC('h'))} ${v}%</span><span>${100-v}% ${esc(TC('a'))}</span></div><div class="hbar"><b style="width:${v}%"></b></div></div>`}
+  case'sp-lineup':{const k=m.team,t=m.roster[k]||[];return`<div class="panel slu" style="--tc:${safeCol(COL(k))}"><h4><span>${esc(TC(k))}</span><small>Susunan pemain</small></h4><ol>${t.slice(0,11).map(p=>`<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span><em>${esc(p[2])}</em></li>`).join('')}</ol>${t.length>11?`<div class="bn">Cadangan: ${esc(t.slice(11).map(p=>'#'+p[0]+' '+String(p[1]).split(' ')[0]).join(', '))}</div>`:''}</div>`}
+  case'sp-card':{const c=m.card,p=(m.roster[c.k]||[])[c.i]||['','','']; return`<div class="panel spc" style="--tc:${safeCol(COL(c.k))}"><div class="n">${esc(p[0])}</div><div class="i"><b>${esc(p[1])}</b><span>${esc(p[2])} · ${esc(TC(c.k))}</span></div></div>`}
+  case'sp-var':return`<div class="panel svar"><h5>VAR</h5><p>${esc(m.varCat)}</p><p>${esc(m.varDec)}</p></div>`;
+  case'sp-ref':{const fig=(x,c)=>`<g stroke="${c}" stroke-width="2" fill="none"><circle cx="${x}" cy="26" r="4"/><path d="M${x} 30v16M${x} 36l-8 8M${x} 36l8 6M${x} 46l-6 14M${x} 46l7 14"/></g>`;
+   return`<div class="panel sref">${m.ref==='glt'?'<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#0f2a1a"/><line x1="100" y1="10" x2="100" y2="80" stroke="#fff" stroke-width="2"/><rect x="100" y="25" width="18" height="40" fill="none" stroke="#fff" stroke-width="1.5"/><circle cy="45" r="7" fill="#fff"><animate attributeName="cx" from="40" to="109" dur="1.8s" fill="freeze"/></circle><text x="80" y="82" text-anchor="middle" fill="#2fbf71" font-size="12" font-weight="800" opacity="0">GOAL<animate attributeName="opacity" from="0" to="1" begin="1.8s" dur=".3s" fill="freeze"/></text><text x="8" y="14" fill="#fff" font-size="7">Goal-line technology</text></svg>':`<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#0f2a1a"/>${fig(92,safeCol(d.colorB))}${fig(103,safeCol(d.colorA))}<rect x="93" y="8" width="1.5" height="76" fill="#fff" opacity=".7"/><text x="8" y="14" fill="#fff" font-size="7">Offside semi-otomatis</text><text x="112" y="40" fill="#ff5a5a" font-size="9" font-weight="800">OFFSIDE</text></svg>`}</div>`}
+  case'sp-an':{let h='';const H=esc(TC('h')),A=esc(TC('a')),k=m.team,st=m.stats;
+   if(m.anMode==='stat')h=`<h5>Statistik · ${H} vs ${A}</h5>`+srow('Penguasaan bola %',m.poss,100-m.poss)+srow('Tembakan',st.h.sh,st.a.sh)+srow('Tepat sasaran',st.h.on,st.a.on)+srow('Sudut',st.h.co,st.a.co)+srow('Pelanggaran',st.h.fo,st.a.fo);
+   else if(m.anMode==='xg'){const[w,dr,l]=sportWp();h=`<h5>xG &amp; peluang menang</h5>`+srow('Expected goals (xG)',st.h.xg,st.a.xg,1)+`<div style="margin-top:1cqw;opacity:.8">Peluang menang</div><div class="wpb"><b style="width:${w}%;background:var(--ca)"></b><b style="width:${dr}%;background:#667"></b><b style="flex:1;background:var(--cb)"></b></div><div class="lgd"><span>${H} ${w}%</span><span>Seri ${dr}%</span><span>${l}% ${A}</span></div>`}
+   else if(m.anMode==='mom')h=`<h5>Match momentum</h5><svg viewBox="0 0 180 60"><line x1="0" y1="30" x2="180" y2="30" stroke="#fff6"/>${m.mom.map((v,i)=>`<rect x="${i*10+1}" width="8" y="${v>0?30-v*28:30}" height="${Math.abs(v)*28}" fill="${safeCol(v>0?d.colorA:d.colorB)}"/>`).join('')}</svg><div class="lgd"><span>↑ ${H}</span><span>↓ ${A}</span></div>`;
+   else if(m.anMode==='heat'){const r=lcg(k==='h'?7:21);h=`<h5>Heatmap · ${esc(TC(k))}</h5><svg viewBox="0 0 120 78"><defs><radialGradient id="hg"><stop offset="0" stop-color="#ff3b1f" stop-opacity=".75"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></radialGradient></defs>${pitch}${Array.from({length:16},()=>`<circle cx="${15+r()*90}" cy="${10+r()*58}" r="${8+r()*10}" fill="url(#hg)"/>`).join('')}</svg>`}
+   else if(m.anMode==='net'){const r=lcg(k==='h'?7:21),N=fpos('4-3-3').map(([x,y])=>[x*1.1+5,y*.74+2]),c=safeCol(COL(k));h=`<h5>Jaringan umpan · ${esc(TC(k))}</h5><svg viewBox="0 0 120 78">${pitch}${N.map((a,i)=>N.slice(i+1,i+5).map(b=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="${(r()*1.8).toFixed(2)}" opacity=".55"/>`).join('')).join('')}${N.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="3.2" fill="${c}" stroke="#fff" stroke-width=".6"/><text x="${a[0]}" y="${a[1]+1.2}" font-size="3.4" fill="#fff" text-anchor="middle">${esc(m.roster[k][i]?m.roster[k][i][0]:'')}</text>`).join('')}</svg>`}
+   else{const r=lcg(k==='h'?3:9);h=`<h5>Metrik fisik · ${esc(TC(k))}</h5>`+m.roster[k].slice(5,10).map(p=>`<div class="rw ph"><span>${esc(p[1])}</span><b>${(28+r()*6).toFixed(1)} km/j</b><b>${(7+r()*4).toFixed(1)} km</b><b>${10+Math.floor(r()*14)} sprint</b></div>`).join('')}
+   return`<div class="panel san" style="${cv}">${h}</div>`}
+  case'sp-fs':{const k=m.team;let h;
+   if(m.fsMode==='formasi'){const Pp=fpos(m.fmt),c=safeCol(COL(k));h=`<h3>${esc(TC(k))} · Formasi ${esc(m.fmt)}</h3><svg viewBox="0 0 160 92"><rect width="160" height="92" rx="3" fill="#1d6636"/><g stroke="#fff9" fill="none" stroke-width=".7"><rect x="3" y="3" width="154" height="86"/><line x1="80" y1="3" x2="80" y2="89"/><circle cx="80" cy="46" r="10"/><rect x="3" y="26" width="18" height="40"/><rect x="139" y="26" width="18" height="40"/></g>${Pp.map(([x,y],i)=>{const p=m.roster[k][i]||['','',''],X=x*1.5+6,Y=y*.86+3;return`<circle cx="${X}" cy="${Y}" r="4.6" fill="${c}" stroke="#fff" stroke-width=".8"/><text x="${X}" y="${Y+1.6}" font-size="4.6" font-weight="800" fill="#fff" text-anchor="middle">${esc(p[0])}</text><text x="${X}" y="${Y+9}" font-size="3.4" fill="#fff" text-anchor="middle">${esc(String(p[1]).split(' ').pop())}</text>`}).join('')}</svg>`}
+   else if(m.fsMode==='klasemen')h='<h3>Klasemen sementara</h3>'+tb(['#','Tim','Main','M','S','K','SG','Poin'],[[TC('h'),14,10,2,2,'+19',32],['Garuda FC',14,9,3,2,'+12',30],[TC('a'),14,8,3,3,'+8',27],['Satria United',14,6,4,4,'+3',22],['Pelita Muda',14,4,3,7,'-6',15],['Kota Lama',14,2,2,10,'-17',8]].map((r,i)=>[i+1,...r]),r=>r[1]===TC('h')||r[1]===TC('a'));
+   else if(m.fsMode==='jadwal')h='<h3>Jadwal berikutnya</h3>'+tb(['Waktu','Kandang','','Tamu'],[['Sabtu 19.00','Garuda FC','vs','Pelita Muda'],['Minggu 16.00','Satria United','vs','Kota Lama'],['Minggu 19.30',TC('h'),'vs','Garuda FC']]);
+   else h='<h3>Skor pertandingan lain</h3>'+tb(['Status','Kandang','Skor','Tamu'],[["67'",'Garuda FC','2 – 1','Satria United'],['FT','Pelita Muda','0 – 0','Kota Lama'],["23'",'Bintang Timur','1 – 0','Laskar Utara']]);
+   return`<div class="sfs"><div class="cd">${h}</div></div>`}
+  case'sp-ar':{const a=m.ar,A2=fpos('4-3-3'),B2=fpos('4-4-2'),r=lcg(5),dot=(x,y,c)=>`<circle class="dr0" style="--dx:${((r()-.5)*6).toFixed(1)}px;--dy:${((r()-.5)*6).toFixed(1)}px;animation-delay:-${(r()*2).toFixed(1)}s" cx="${x}" cy="${y}" r="2.2" fill="${c}" stroke="#fff" stroke-width=".4"/>`;
+   return`<div class="sar fix">${a.wall?'<div class="wall"></div><div class="wl">Pagar 9,15 m</div>':''}${a.carpet?`<div class="carpet">${esc(m.arSpon)}</div>`:''}${a.spot?'<div class="spot"></div>':''}${a.tag?`<div class="tag">${esc((m.roster.h[9]||['', 'Pemain'])[1])} · ${24+Math.floor(r()*6)} km/j</div>`:''}${a.safe?'<div class="safe2"></div>':''}${a.mini?`<div class="mm">ALT-CAST · Minimap<svg viewBox="0 0 120 78"><g stroke="#fff8" fill="none" stroke-width=".5"><rect x="1" y="1" width="118" height="76"/><line x1="60" y1="1" x2="60" y2="77"/><circle cx="60" cy="39" r="8"/></g>${A2.map(([x,y])=>dot(x*.75+3,y*.74+2,safeCol(d.colorA))).join('')}${B2.map(([x,y])=>dot(117-x*.75,y*.74+2,safeCol(d.colorB))).join('')}</svg></div>`:''}</div>`}
+  case'es-top':{const e=E(),w=Math.ceil(e.bo/2),pips=k=>`<div class="pips">${Array.from({length:w},(_,i)=>`<i class="${i<e.wins[k]?'w':''}"></i>`).join('')}</div>`,diff=+(e.gold.h-e.gold.a).toFixed(1),lead=Math.abs(diff)<.1?'GOLD SEIMBANG':(diff>0?TC('h'):TC('a'))+' GOLD LEAD +'+Math.abs(diff).toFixed(1)+'K';
+   return`<div class="etop" style="${cv}"><div class="r1"><span class="ob">GOLD ${e.gold.h.toFixed(1)}K <i>TUR ${e.obj.h.t}</i><i>TTL ${e.obj.h.u}</i><i>LRD ${e.obj.h.l}</i></span><em>OBJECTIVES</em><span class="ob"><i>LRD ${e.obj.a.l}</i><i>TTL ${e.obj.a.u}</i><i>TUR ${e.obj.a.t}</i> ${e.gold.a.toFixed(1)}K GOLD</span></div>
+    <div class="r2"><div class="tb l"><span class="fl">${flag('h')}</span><span class="nm">${esc(TC('h'))}</span>${pips('h')}</div><div class="sc">${+d.scoreA||0}</div><div class="cr"><b>${esc(e.title)}</b><small>${esc(e.sub)}</small></div><div class="sc">${+d.scoreB||0}</div><div class="tb r"><span class="fl">${flag('a')}</span><span class="nm">${esc(TC('a'))}</span>${pips('a')}</div></div>
+    <div class="r3"><span class="gl">${esc(lead)}</span><span class="clk">${esc(d.clock)}</span><span><em>●</em> ${esc(e.turret)} · ${esc(e.game)} · BEST OF ${+e.bo} · <em>CASTERS</em> ${esc(e.casters)}</span></div></div>
+    <div class="etour"><span class="bdg">${esc(e.badge)}</span><div><small>${esc(e.day)}</small><b>${esc(e.round)}</b></div><span class="sp">${esc(e.spon)}</span></div>`}
+  case'es-hud':{const e=E(),D=ED(),side=(k,cls)=>`<div class="ehud ${cls}" style="--tc:${safeCol(COL(k))}"><div class="hd">${cls==='l'?`<span>${esc(TC(k))}</span><span>K / D / A</span>`:`<span>K / D / A</span><span>${esc(TC(k))}</span>`}</div>${D[k].map((p,i)=>`<div class="ep ${p.dead?'dead':''} ${e.cam[k]===i?'spot':''}"><div class="a"><span>${esc(p.ign)}</span><span>LV ${+p.lv}</span></div><div class="b"><div class="av2">${esc(String(p.hero).slice(0,2).toUpperCase())}<i class="${p.ult?'rdy':''}"></i></div><div class="md"><span>${esc(p.hero)}</span><div class="hp"><i style="width:${p.dead?0:+p.hp}%"></i></div></div><span class="k">${p.dead?'✖ '+p.dead+'s':`${p.k}/${p.d}/${p.a}`}</span></div></div>`).join('')}</div>`;return side('h','l')+side('a','r')}
+  case'es-cam':{const e=E(),D=ED(),card=(k,cls)=>{const p=D[k][e.cam[k]]||D[k][0],c=safeCol(COL(k)),side=cls==='l'?'l':'r';return`<div class="ecam ${cls}" style="--tc:${c}"><div class="bd2"><div class="vd">${STREAMS()[side]?`<video data-cam="${side}" autoplay muted playsinline></video>`:camSim(c)}<span class="ctg">CAM ${side==='l'?'A':'B'}</span></div><div class="st"><div class="hr"><b>${esc(String(p.hero).toUpperCase())}</b><small>${esc(p.role)}</small></div><div class="lv"><span>LV</span><span>${+p.lv}</span></div><div class="kd"><div><span>KILLS</span><b>${p.k}</b></div><div><span>DEATHS</span><b>${p.d}</b></div><div><span>ASSISTS</span><b>${p.a}</b></div></div></div></div><div class="ft">${cls==='l'?`<span class="fl">${flag(k)}</span><div><small>PLAYER</small><b>${esc(p.ign)}</b></div>`:`<div><small>PLAYER</small><b>${esc(p.ign)}</b></div><span class="fl">${flag(k)}</span>`}</div></div>`};return card('h','l')+card('a','r')}
+  case'es-mini':return`<div class="emini"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#182635"/><path d="M10 10 L90 10 L90 90 L10 90 Z" fill="none" stroke="#3b526b" stroke-width="5"/><path d="M10 90 L90 10" stroke="#3b526b" stroke-width="4.5"/><path d="M15 15 L85 85" stroke="#2563eb66" stroke-width="6"/><circle cx="34" cy="34" r="5" fill="#a855f7"/><circle cx="66" cy="66" r="5" fill="#06b6d4"/>${[[25,22],[48,46],[72,70]].map(([x,y])=>`<circle class="dr0" style="--dx:2px;--dy:-2px" cx="${x}" cy="${y}" r="3" fill="${safeCol(d.colorA)}" stroke="#fff" stroke-width=".8"/>`).join('')}${[[29,26],[53,50],[80,62]].map(([x,y])=>`<circle class="dr0" style="--dx:-2px;--dy:2px" cx="${x}" cy="${y}" r="3" fill="${safeCol(d.colorB)}" stroke="#fff" stroke-width=".8"/>`).join('')}</svg><span>MINIMAP</span></div>`;
+  case'es-wp':{const p=esWp();return`<div class="panel ewp" style="${cv}"><div class="hd"><span>${esc(TC('h'))} ${p}%</span><small>LIVE WIN PROBABILITY</small><span>${100-p}% ${esc(TC('a'))}</span></div><div class="hbar"><b style="width:${p}%"></b></div></div>`}
+  case'es-xray':return`<div class="exr fix"><svg viewBox="0 0 160 90"><g stroke="#38bdf8" stroke-width=".7" fill="#38bdf822"><rect x="34" y="34" width="6" height="14" rx="1.5"/><circle cx="37" cy="31" r="2.2"/><rect x="32" y="25" width="10" height="1.8" fill="#22c55e" stroke="none"/></g><g stroke="#f43f5e" stroke-width=".7" fill="#f43f5e22"><rect x="114" y="38" width="6" height="14" rx="1.5"/><circle cx="117" cy="35" r="2.2"/><rect x="112" y="29" width="10" height="1.8" fill="#ef4444" stroke="none"/></g><path d="M 39 38 Q 76 12 112 42" fill="none" stroke="#ffd60a" stroke-width=".7" stroke-dasharray="2,1.5"/><circle cx="112" cy="42" r="4.5" fill="#94a3b855" stroke="#cbd5e1" stroke-width=".5"/><text x="112" y="49" font-size="2.6" fill="#fff" text-anchor="middle" font-weight="700">SMOKE</text></svg></div>`;
+  case'es-draft':{const e=E(),D=ED(),H=esc(TC('h')),A=esc(TC('a'));
+   if(e.genre==='moba')return`<div class="panel epn" style="${cv}"><div class="hd"><h3>PICK &amp; BAN PHASE · ${H} vs ${A}</h3><span class="bdg">DRAFT LIVE · ${esc(e.game)}</span></div><div class="bans"><div><b>${H} BANS:</b> ${D.bans.h.map(b=>`<span class="ban">${esc(b)}</span>`).join('')}</div><div><b>${A} BANS:</b> ${D.bans.a.map(b=>`<span class="ban">${esc(b)}</span>`).join('')}</div></div><div class="picks"><div class="h">${D.h.map(p=>`<div class="pk"><div><b>${esc(p.hero)}</b> <small>(${esc(p.role)})</small></div><span>${esc(p.ign)}</span></div>`).join('')}</div><div class="a">${D.a.map(p=>`<div class="pk"><span>${esc(p.ign)}</span><div><small>(${esc(p.role)})</small> <b>${esc(p.hero)}</b></div></div>`).join('')}</div></div></div>`;
+   return`<div class="panel epn" style="${cv}"><div class="hd"><h3>MAP VETO &amp; PICK · ${H} vs ${A}</h3><span class="bdg">BO${+e.bo} SERIES</span></div><div class="veto">${D.veto.map(([mp,tag,c])=>`<div class="vc"><b>${esc(mp)}</b><span class="${c==='ban'?'ban2':c}">${esc(String(tag).replace('TIM A',TC('h')).replace('TIM B',TC('a')))}</span></div>`).join('')}</div></div>`}
+  case'es-dmg':{const e=E(),D=ED(),all=[...D.h.map(p=>({...p,tm:'h'})),...D.a.map(p=>({...p,tm:'a'}))].sort((x,y)=>y.dmg-x.dmg),mx=all[0].dmg||1;
+   return`<div class="panel epn" style="${cv}"><div class="hd"><h3>DAMAGE BREAKDOWN · ${esc(TC('h'))} vs ${esc(TC('a'))}</h3><span class="bdg">${e.genre==='moba'?'TOTAL HERO DAMAGE':'ADR'}</span></div>${all.map(p=>`<div class="dmr"><b>${esc(p.ign)} <small>(${esc(p.hero)})</small></b><span>${p.k}/${p.d}/${p.a}</span><div class="br"><i style="width:${(p.dmg/mx*100).toFixed(1)}%;background:${safeCol(COL(p.tm))}"></i></div><b style="text-align:right">${(+p.dmg).toLocaleString('id-ID')}</b></div>`).join('')}</div>`}
+  case'media-video':{const v=m.vid,al={tl:'flex-start;align-items:flex-start',tr:'flex-end;align-items:flex-start',c:'center;align-items:center',bl:'flex-start;align-items:flex-end',br:'flex-end;align-items:flex-end'}[v.pos]||'center;align-items:center';
+   return v.src?`<div class="mv ${v.pos==='full'?'full':''}" style="justify-content:${al}"><video data-src="${esc(v.src)}" ${v.loop?'loop':''} ${v.mute?'muted':''} playsinline style="${v.pos==='full'?'':`width:${+v.size}%`}"></video></div>`:`<div class="mcam"><div class="nos">Belum ada video. Pilih file di panel Media.</div></div>`}
+  case'media-img':{const v=m.img,al={tl:'flex-start;align-items:flex-start',tr:'flex-end;align-items:flex-start',c:'center;align-items:center',bl:'flex-start;align-items:flex-end',br:'flex-end;align-items:flex-end'}[v.pos]||'center;align-items:center';
+   return v.src?`<div class="mv ${v.pos==='full'?'full':''}" style="justify-content:${al}"><img src="${esc(v.src)}" alt="" style="${v.pos==='full'?'':`width:${+v.size}%`}"></div>`:`<div class="mcam" style="background:none"><div class="nos">Belum ada gambar. Pilih file di panel Media.</div></div>`}
+  case'cam':return`<div class="mcam">${STREAMS().pgm?'<video data-cam="pgm" autoplay muted playsinline></video>':'<div class="nos">Kamera belum dipilih. Buka panel Kamera.</div>'}</div>`;
+ }
  return'';
 }
+/* what each live graphic depends on, so the clock tick only redraws what shows the clock */
+function dep(tpl){
+ const d=S.data,m=M(),e=m.e,base=[d.teamA,d.teamB,d.colorA,d.colorB];
+ switch(tpl){
+  case'score-football':case'score-esports':return[d.teamA,d.teamB,d.scoreA,d.scoreB,d.clock,d.period,d.extra,d.colorA,d.colorB,(d.logoA||'').length,(d.logoB||'').length];
+  case'es-top':return[base,d.scoreA,d.scoreB,d.clock,e.gold,e.obj,e.wins,e.bo,e.game,e.title,e.sub,e.turret,e.casters,e.badge,e.day,e.round,e.spon,e.flagH,e.flagA,(d.logoA||'').length,(d.logoB||'').length];
+  case'es-hud':return[base,ED().h,ED().a,e.cam];
+  case'es-cam':{const D=ED(),s=STREAMS();return[base,D.h[e.cam.h],D.a[e.cam.a],e.flagH,e.flagA,s.l&&s.l.id,s.r&&s.r.id,(d.logoA||'').length,(d.logoB||'').length]}
+  case'es-wp':return[base,d.scoreA,d.scoreB,e.gold,e.wins];
+  case'es-draft':case'es-dmg':return[base,e.genre,e.game,e.bo,ED()];
+  case'es-mini':case'es-xray':return[d.colorA,d.colorB];
+  case'sp-an':return[base,m.anMode,m.team,m.stats,m.poss,m.mom,m.roster,m.anMode==='xg'?[d.scoreA,d.scoreB,d.clock]:0];
+  case'sp-ar':return[d.colorA,d.colorB,m.ar,m.arSpon,m.roster.h[9]];
+  case'media-video':return[m.vid];
+  case'media-img':return[m.img];
+  case'cam':{const s=STREAMS().pgm;return[s&&s.id]}
+ }
+ return[base,m.poss,m.roster,m.team,m.card,m.varCat,m.varDec,m.ref,m.fsMode,m.fmt];
+}
 function layerHTML(L,anim){
- const st=L.style,t=T[L.tpl],full=t.slot==='full',tk=t.slot==='ticker';
+ const st=L.style,t=T[L.tpl],full=t.slot==='full'||t.fix,tk=t.slot==='ticker';
  const ax={left:'0',center:'-50%',right:'-100%'}[st.align]||'0';
  const org={left:'left',center:'center',right:'right'}[st.align]||'left';
  const pos=full?'inset:0':tk?`left:0;top:${st.y/19.2}cqw`:`left:${st.x/19.2}cqw;top:${st.y/19.2}cqw;transform:translateX(${ax}) scale(${st.scale/100});transform-origin:${org} top`;
- const a=st.accent;
- return`<div class="pos" style="${pos};opacity:${st.opacity/100}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,L.data,st)}</div></div>`;
+ const a=safeCol(st.accent),data=t.live?S.data:L.data;
+ return`<div class="pos" style="${pos};opacity:${st.opacity/100}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,data,st)}</div></div>`;
 }
-const zOf=s=>({full:1,score:3,lt:4,ticker:5,bug:6}[s]);
-function renderer(el,animated){
+function hydrate(n){
+ n.querySelectorAll('video[data-cam]').forEach(v=>{const s=STREAMS()[v.dataset.cam];if(s&&v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{})}});
+ n.querySelectorAll('video[data-src]').forEach(v=>{if(!v.src){v.src=v.dataset.src;v.currentTime=0;v.play().catch(()=>{});v.onended=()=>{if(!v.loop&&!OUT&&n.closest('#pgm'))clearSlot('video')}}});
+}
+const zOf=s=>SLOTS.indexOf(s)+1;
+function renderer(el,animated,isPreview){
  const cur={};
  return prog=>{
   for(const slot of SLOTS){
    const L=prog[slot],c=cur[slot];
    if(c&&(!L||L.key!==c.key)){
     delete cur[slot];const n=c.node,g=n.querySelector('.g');
-    if(animated&&g){g.className=g.className.replace(/\s(in|out)-\S+/g,'')+' out-'+c.out;setTimeout(()=>n.remove(),c.dur+40)}else n.remove();
+    n.querySelectorAll('video').forEach(v=>setTimeout(()=>{try{v.pause()}catch(e){}},c.dur));
+    if(animated&&g&&c.out!=='cut'){g.className=g.className.replace(/\s(in|out)-\S+/g,'')+' out-'+c.out;setTimeout(()=>n.remove(),c.dur+40)}else n.remove();
    }
-   if(!L)continue;
-   const sig=JSON.stringify([L.data,L.style,L.tpl,S.logo&&S.logo.length]);
+   if(!L||!T[L.tpl])continue;
+   const t=T[L.tpl],sig=JSON.stringify([t.live?dep(L.tpl):L.data,L.style,L.tpl,S.logo&&S.logo.length]);
    if(!cur[slot]){
     const n=document.createElement('div');n.className='layer';n.style.zIndex=zOf(slot);
-    n.innerHTML=layerHTML(L,animated?'in-'+L.style.animIn:'');el.appendChild(n);
+    n.innerHTML=layerHTML(L,animated?'in-'+L.style.animIn:'');el.appendChild(n);hydrate(n);
     cur[slot]={key:L.key,node:n,sig,out:L.style.animOut,dur:L.style.dur};
    }else if(cur[slot].sig!==sig){
-    const n=cur[slot].node,old=n.querySelector('.tkr .run'),keep=L.tpl==='ticker'&&old&&old.textContent===L.data.text;
-    if(!keep)n.innerHTML=layerHTML(L,'');
-    Object.assign(cur[slot],{sig,out:L.style.animOut,dur:L.style.dur});
+    const n=cur[slot].node,old=n.querySelector('.tkr .run'),keep=L.tpl==='ticker'&&old&&old.textContent===L.data.text&&JSON.stringify(L.style)===JSON.stringify(cur[slot].st);
+    if(!keep){n.innerHTML=layerHTML(L,'');hydrate(n)}
+    Object.assign(cur[slot],{sig,out:L.style.animOut,dur:L.style.dur,st:L.style});
    }
   }
  };
 }
 
+/* ---------- fx (one-shot effects: bump, kill feed, banners, LED) ---------- */
+function runFx(type,p,box){
+ if(!box)return;
+ const a=safeCol(p.accent||S.style.accent);box.style.setProperty('--a',a);box.style.setProperty('--a2',shade(a,.25));
+ const add=(html,ms,cls)=>{const n=document.createElement('div');n.innerHTML=html;const el=n.firstElementChild;box.appendChild(el);if(ms)setTimeout(()=>{el.classList.add('bye');setTimeout(()=>el.remove(),350)},ms);return el};
+ if(type==='bump'){box.querySelectorAll('.bmp').forEach(x=>x.remove());
+  if(p.video){const el=add('<div class="bmp"><video playsinline muted></video></div>');const v=el.querySelector('video');v.src=p.video;v.onended=()=>el.remove();v.play().catch(()=>el.remove());return}
+  const el=add(`<div class="bmp"><i class="p1"></i><i class="p2"></i><div class="t">${esc(p.text)}</div></div>`);setTimeout(()=>el.remove(),3000)}
+ else if(type==='ev'){box.querySelectorAll('.fxb.evb').forEach(x=>x.remove());add(`<div class="fxb evb ${esc(p.cls||'')}">${esc(p.text)}</div>`,4000)}
+ else if(type==='spike'){box.querySelectorAll('.fxb.sp').forEach(x=>x.remove());add(`<div class="fxb sp">${esc(p.text)}</div>`,4200)}
+ else if(type==='obj'){box.querySelectorAll('.fxb.ob').forEach(x=>{clearInterval(x._t);x.remove()});let s=p.sec||30;const el=add(`<div class="fxb ob"></div>`);const f=()=>{el.textContent=p.genre==='fps'?`SPIKE PLANTED · 00:${pad(s)} DETONATION`:`LORD SPAWNING IN 00:${pad(s)}`};f();el._t=setInterval(()=>{s--;if(s<=0){clearInterval(el._t);el.remove()}else f()},1000)}
+ else if(type==='led'){box.querySelectorAll('.led').forEach(x=>x.remove());const el=add(`<div class="led" style="--lc:${safeCol(p.color)}"></div>`);setTimeout(()=>el.remove(),2500)}
+ else if(type==='kill'){let kf=box.querySelector('.kf');if(!kf){kf=document.createElement('div');kf.className='kf';box.appendChild(kf)}const n=document.createElement('div');n.className='kfi';n.style.borderRightColor=safeCol(p.color);n.innerHTML=`<span>${esc(p.killer)}</span><span>⚔</span><span>${esc(p.victim)}</span>${p.streak?`<span class="s">${esc(p.streak)}</span>`:''}`;kf.prepend(n);while(kf.children.length>4)kf.lastChild.remove();setTimeout(()=>n.remove(),5500)}
+}
+let outFxOn=false;
+function fx(type,p={}){runFx(type,p,$('#pgmFx'));if(outFxOn)runFx(type,p,$('#outFx'));post({fx:[type,p]})}
+
 /* ---------- backdrops ---------- */
-const studio=`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="sl" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#3b4b66"/><stop offset=".6" stop-color="#151b28"/><stop offset="1" stop-color="#07090e"/></radialGradient><linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2230"/><stop offset="1" stop-color="#0b0d13"/></linearGradient></defs><rect width="160" height="90" fill="url(#sl)"/><g opacity=".55">${[[18,18,7,'#6aa0ff'],[38,12,4,'#ffd38a'],[128,20,8,'#8ab4ff'],[146,40,5,'#ffcf7a'],[112,10,3,'#fff'],[24,44,5,'#ffcf7a'],[140,64,6,'#6aa0ff'],[10,70,4,'#fff']].map(([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".35"/>`).join('')}</g><rect x="22" y="0" width="6" height="90" fill="#0a0d14" opacity=".5"/><rect x="132" y="0" width="5" height="90" fill="#0a0d14" opacity=".5"/><path d="M50 90c2-20 14-30 30-31 16 1 28 11 30 31z" fill="url(#bd)"/><path d="M73 60l7 8 7-8" fill="#e8e8ea" opacity=".85"/><path d="M78 62h4l1 22h-6z" fill="#262b38"/><ellipse cx="80" cy="38" rx="11" ry="13" fill="#c99a7a"/><path d="M69 34c0-9 5-13 11-13s11 4 11 13c-3-4-7-6-11-6s-8 2-11 6z" fill="#14161c"/><rect x="72" y="35" width="7" height="4" rx="1.6" fill="none" stroke="#16181f" stroke-width=".9"/><rect x="81" y="35" width="7" height="4" rx="1.6" fill="none" stroke="#16181f" stroke-width=".9"/><path d="M79 37h2" stroke="#16181f" stroke-width=".8"/><path d="M92 56l-3 12" stroke="#2a2d35" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="92.6" cy="54.6" rx="2" ry="2.6" fill="#3a3d46"/></svg>`;
+const studio=`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="sl" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#3b4b66"/><stop offset=".6" stop-color="#151b28"/><stop offset="1" stop-color="#07090e"/></radialGradient><linearGradient id="bdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2230"/><stop offset="1" stop-color="#0b0d13"/></linearGradient></defs><rect width="160" height="90" fill="url(#sl)"/><g opacity=".55">${[[18,18,7,'#6aa0ff'],[38,12,4,'#ffd38a'],[128,20,8,'#8ab4ff'],[146,40,5,'#ffcf7a'],[112,10,3,'#fff'],[24,44,5,'#ffcf7a'],[140,64,6,'#6aa0ff'],[10,70,4,'#fff']].map(([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".35"/>`).join('')}</g><rect x="22" y="0" width="6" height="90" fill="#0a0d14" opacity=".5"/><rect x="132" y="0" width="5" height="90" fill="#0a0d14" opacity=".5"/><path d="M50 90c2-20 14-30 30-31 16 1 28 11 30 31z" fill="url(#bdg)"/><path d="M73 60l7 8 7-8" fill="#e8e8ea" opacity=".85"/><path d="M78 62h4l1 22h-6z" fill="#262b38"/><ellipse cx="80" cy="38" rx="11" ry="13" fill="#c99a7a"/><path d="M69 34c0-9 5-13 11-13s11 4 11 13c-3-4-7-6-11-6s-8 2-11 6z" fill="#14161c"/><rect x="72" y="35" width="7" height="4" rx="1.6" fill="none" stroke="#16181f" stroke-width=".9"/><rect x="81" y="35" width="7" height="4" rx="1.6" fill="none" stroke="#16181f" stroke-width=".9"/><path d="M79 37h2" stroke="#16181f" stroke-width=".8"/><path d="M92 56l-3 12" stroke="#2a2d35" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="92.6" cy="54.6" rx="2" ry="2.6" fill="#3a3d46"/></svg>`;
+const pitchBg=`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">${Array.from({length:10},(_,i)=>`<rect x="${i*16}" width="16" height="90" fill="${i%2?'#1f6b39':'#237a41'}"/>`).join('')}<g stroke="#ffffff99" fill="none" stroke-width=".6"><rect x="6" y="6" width="148" height="78"/><line x1="80" y1="6" x2="80" y2="84"/><circle cx="80" cy="45" r="11"/><rect x="6" y="27" width="18" height="36"/><rect x="136" y="27" width="18" height="36"/></g><circle cx="58" cy="40" r="1.4" fill="#fff"/></svg>`;
+const arenaBg=`<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#0f1a2b"/><path d="M0 90 80 20 160 90z" fill="#162a44"/><path d="M80 20v70M20 90 80 20 140 90" stroke="#2a4d77" stroke-width=".8"/><circle cx="40" cy="62" r="3" fill="#a855f7" opacity=".7"/><circle cx="118" cy="58" r="3" fill="#06b6d4" opacity=".7"/><circle cx="80" cy="44" r="6" fill="#e2a72e" opacity=".25"/></svg>`;
 function bgHTML(bg){
  if(bg==='checker')return'<div class="bd bd-checker"></div>';
  if(bg==='green')return'<div class="bd bd-green"></div>';
  if(bg==='black')return'<div class="bd bd-black"></div>';
+ if(bg==='pitch')return`<div class="bd">${pitchBg}</div>`;
+ if(bg==='arena')return`<div class="bd">${arenaBg}</div>`;
  if(String(bg).startsWith('data:'))return`<div class="bd bd-img" style="background-image:url('${esc(bg)}')"></div>`;
  return`<div class="bd">${studio}</div>`;
 }
 
 /* ---------- state helpers ---------- */
-const cur=()=>({tpl:S.tpl,data:S.data,style:S.style});
 const prvLayer=()=>({key:'p',tpl:S.tpl,data:S.data,style:S.style});
-const pvR=renderer($('#pvwL'),false),pgR=renderer($('#pgmL'),true);
+const pvR=renderer($('#pvwL'),false,true),pgR=renderer($('#pgmL'),true);
 let outR=null;
-const bc=('BroadcastChannel' in window)?new BroadcastChannel('dioverlay'):null;
+let bc=null;try{bc=new BroadcastChannel('dioverlay')}catch(e){}
+let outWin=null;
+function post(o){if(OUT)return;try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
+const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
 function renderPreview(){const p={};p[T[S.tpl].slot]=prvLayer();pvR(p);$('#pvwName').textContent=T[S.tpl].name}
 function renderProgram(){
  pgR(S.program);if(outR)outR(S.program);
- const n=Object.keys(S.program).filter(k=>S.program[k]).length;
+ const on=SLOTS.filter(s=>S.program[s]&&T[S.program[s].tpl]),n=on.length;
  $('#air').className='air'+(n?' live':'');$('#air').textContent=n?'ON AIR':'OFF AIR';
  $('#pgm').classList.toggle('live',!!n);
- $('#pgmS').textContent='PGM: '+(n?SLOTS.filter(s=>S.program[s]).map(s=>T[S.program[s].tpl].name).join(', '):'kosong');
- $('#onair').innerHTML=`<span class="lbl">On air:</span>`+(n?SLOTS.filter(s=>S.program[s]).map(s=>`<span class="lchip">${esc(SLOTN[s])} · ${esc(T[S.program[s].tpl].name)}<button data-out="${s}" aria-label="Keluarkan ${esc(SLOTN[s])}">✕</button></span>`).join(''):'<span class="lbl">belum ada grafis</span>')+`<span class="keys">Klik scene 2× untuk langsung tayang</span>`;
- try{bc&&bc.postMessage({program:S.program,logo:S.logo})}catch(e){}
- renderBank();save();
+ $('#pgmS').textContent='PGM: '+(n?n+' lapisan':'kosong');
+ $('#onair').innerHTML=`<span class="lbl">On air:</span>`+(n?on.map(s=>`<span class="lchip">${esc(T[S.program[s].tpl].name)}<button data-out="${s}" aria-label="Keluarkan ${esc(SLOTN[s])}">✕</button></span>`).join(''):'<span class="lbl">belum ada grafis</span>');
+ syncState();refreshLiveBtns();renderBankLite();save();
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800)}
+const onAir=id=>{const t=T[id];return!!(t&&S.program[t.slot]&&S.program[t.slot].tpl===id)};
+function refreshLiveBtns(){
+ document.querySelectorAll('[data-act="live"]').forEach(b=>{const id=b.dataset.a,on=onAir(id);b.classList.toggle('air',on);const l=b.dataset.l||T[id].name;b.textContent=(on?'■ Out · ':'▶ ')+l});
+ document.querySelectorAll('[data-onair]').forEach(b=>b.hidden=!onAir(b.dataset.onair));
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)}
+const log=t=>{M().log.unshift(mmss(toSec(S.data.clock))+' · '+t);M().log=M().log.slice(0,60);const l=$('#mlog');if(l)l.innerHTML=logHTML()};
+const logHTML=()=>M().log.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Belum ada kejadian.</li>';
 
 /* ---------- actions ---------- */
 let autoT=null,autoTick=null;
 function take(auto){
  const slot=T[S.tpl].slot;
  const L={key:uid(),tpl:S.tpl,data:clone(S.data),style:clone(S.style)};
- if(slot==='full'){}
  S.program={...S.program,[slot]:L};renderProgram();
  clearTimeout(autoT);clearInterval(autoTick);$('#autoBtn').textContent='((•)) Auto';
  if(auto){
@@ -538,23 +930,26 @@ function take(auto){
   autoTick=setInterval(()=>{left--;$('#autoBtn').textContent=left>0?`Auto ${left}s`:'((•)) Auto';if(left<=0)clearInterval(autoTick)},1000);
   autoT=setTimeout(()=>{if(S.program[slot]&&S.program[slot].key===L.key)clearSlot(slot)},S.style.autoSec*1000);
  }
- toast(`${T[S.tpl].name} tayang${auto?` · keluar otomatis ${S.style.autoSec} detik`:''}`);
+ renderWho();toast(`${T[S.tpl].name} tayang${auto?` · keluar otomatis ${S.style.autoSec} detik`:''}`);
 }
-function clearSlot(s){if(!S.program[s])return;const p={...S.program};delete p[s];S.program=p;renderProgram()}
-function clearAll(){if(!Object.keys(S.program).length)return;S.program={};renderProgram();toast('Semua grafis dikeluarkan')}
+function modStyle(id){return{...S.style,x:0,y:0,align:'left',scale:100,opacity:100,animIn:T[id].anim||'fade',animOut:'fade',dur:500}}
+function putLive(id){const t=T[id];S.program={...S.program,[t.slot]:{key:uid(),tpl:id,data:{},style:modStyle(id)}};renderProgram()}
+function liveOn(id){if(!onAir(id))putLive(id)}
+function toggleLive(id){if(onAir(id))clearSlot(T[id].slot);else putLive(id)}
+function clearSlot(s){if(!S.program[s])return;const p={...S.program};delete p[s];S.program=p;renderProgram();renderWho()}
+function clearAll(){if(!Object.keys(S.program).length)return;S.program={};renderProgram();renderWho();toast('Semua grafis dikeluarkan')}
 function updateLive(){
  const slot=T[S.tpl].slot,L=S.program[slot];
  if(!L||L.tpl!==S.tpl){toast('Template ini sedang tidak tayang');return}
  S.program={...S.program,[slot]:{...L,data:clone(S.data),style:clone(S.style)}};renderProgram();toast('Grafis on air diperbarui tanpa animasi');
 }
-function liveScore(){
- const L=S.program.score;
- if(L&&L.tpl===S.tpl){S.program={...S.program,score:{...L,data:{...L.data,scoreA:S.data.scoreA,scoreB:S.data.scoreB,clock:S.data.clock,period:S.data.period}}};renderProgram()}
+function cgDirect(name,title){
+ S.data.name=name;S.data.title=title;
+ const id=T[S.tpl].cat==='lt'?S.tpl:'lt-modern';
+ const st=T[S.tpl].cat==='lt'?clone(S.style):{...S.style,...T['lt-modern'].def};
+ S.program={...S.program,lt:{key:uid(),tpl:id,data:clone(S.data),style:st}};renderProgram();renderPreview();renderWho();
 }
-function setTpl(id){
- if(S.tpl===id)return;S.tpl=id;Object.assign(S.style,T[id].def);
- renderAll();
-}
+function setTpl(id){if(S.tpl===id)return;S.tpl=id;if(!T[id].fix)Object.assign(S.style,T[id].def);renderAll()}
 function selectPerson(id){
  const p=S.bank.find(b=>b.id===id);if(!p)return;S.bankSel=id;
  S.data.name=p.name;S.data.title=p.title;
@@ -562,32 +957,180 @@ function selectPerson(id){
  renderAll();
 }
 function nextPerson(){const i=S.bank.findIndex(b=>b.id===S.bankSel);const n=S.bank[(i+1)%S.bank.length];if(n){selectPerson(n.id);toast('Berikutnya: '+n.name)}}
+function bump(text){if(S.m.stinger){fx('bump',{video:S.m.stinger});return}fx('bump',{text:text||S.m.bump})}
 
-/* ---------- library panel (Templates / Media / Brand) ---------- */
+/* ---------- sport logic ---------- */
+function goal(k,dl){
+ const key=k==='h'?'scoreA':'scoreB';S.data[key]=Math.max(0,(+S.data[key]||0)+dl);
+ if(dl>0){
+  if(M().mode==='esports'){killEvent(k,true)}
+  else{const sc=`${+S.data.scoreA}–${+S.data.scoreB}`;log(`Gol ${TC(k)} (${sc})`);fx('ev',{text:`GOL ${TC(k)} · ${sc}`,cls:'g'});M().scorer=k;
+   if(M().auto){if(!S.program.score)putLiveScore();bump('GOAL!')}}
+ }
+ renderProgram();renderLib(true);soft();
+}
+function putLiveScore(){const id=M().mode==='esports'?'es-top':'score-football';if(id==='score-football'){S.program={...S.program,score:{key:uid(),tpl:id,data:{},style:{...S.style,...T[id].def,animIn:'slide-left',animOut:'fade',dur:500,scale:100,opacity:100}}}}else putLive(id)}
+function cardEv(y){const m=M(),p=(m.roster[m.ek]||[])[m.evp];if(!p)return;fx('ev',{text:(y?'Kartu kuning · ':'Kartu merah · ')+p[1]+' ('+TC(m.ek)+')',cls:y?'':'r'});log((y?'Kartu kuning ':'Kartu merah ')+p[1]+' ('+TC(m.ek)+')');if(!S.program.score)putLiveScore();renderProgram()}
+function subEv(){const m=M(),t=m.roster[m.ek],o=+m.svo,i=+m.svi;if(!t[o]||!t[i]||o===i)return;fx('ev',{text:`Pergantian ${TC(m.ek)} · keluar ${t[o][1]} · masuk ${t[i][1]}`,cls:'b'});log(`Pergantian ${TC(m.ek)}: ${t[o][1]} → ${t[i][1]}`);[t[o],t[i]]=[t[i],t[o]];renderProgram();renderLib(true)}
+
+/* ---------- esports logic ---------- */
+const STREAK=['','FIRST BLOOD','DOUBLE KILL','TRIPLE KILL','MANIAC!','SAVAGE!'];
+function killEvent(k,already){
+ const e=E(),D=ED(),opp=k==='h'?'a':'h';
+ if(!already){const key=k==='h'?'scoreA':'scoreB';S.data[key]=(+S.data[key]||0)+1}
+ const pickAlive=arr=>{const al=arr.filter(x=>!x.dead);return arr.indexOf(al[Math.floor(Math.random()*al.length)]||arr[0])};
+ const ki=pickAlive(D[k]),vi=pickAlive(D[opp]),killer=D[k][ki],victim=D[opp][vi];
+ killer.k++;killer.lv=Math.min(15,killer.lv+1);killer.dmg+=e.genre==='moba'?4200:12;
+ victim.d++;victim.dead=e.genre==='moba'?18:1;victim.hp=0;
+ e.cam[k]=ki;e.gold[k]=+(e.gold[k]+0.7).toFixed(1);e.streak++;
+ const st=STREAK[Math.min(e.streak,5)];
+ fx('kill',{killer:killer.ign,victim:victim.ign,color:COL(k),streak:st});
+ log(`${killer.ign} (${TC(k)}) eliminasi ${victim.ign}${st?' ['+st+']':''}`);
+ if(e.streak>=3){fx('led',{color:COL(k)});if(M().auto)bump(st)}
+ renderProgram();
+}
+function spike(){const e=E(),k=Math.random()>.45?'h':'a',p=ED()[k][Math.floor(Math.random()*5)],it=ED().items[Math.floor(Math.random()*ED().items.length)];fx('spike',{text:`ITEM POWER SPIKE · ${p.ign} (${TC(k)}) · ${it} @ ${S.data.clock}`})}
+function objective(){fx('obj',{sec:30,genre:E().genre})}
+let simT=null;
+function toggleSim(){
+ if(simT){clearInterval(simT);simT=null;renderLib(true);return}
+ if(!clk)toggleClock();['es-top','es-hud','es-cam'].forEach(liveOn);
+ simT=setInterval(()=>{const r=Math.random();if(r<.45){killEvent(Math.random()>.48?'h':'a')}else if(r<.7)spike();else if(r<.85)objective();else{E().gold.h=+(E().gold.h+.4).toFixed(1);E().gold.a=+(E().gold.a+.5).toFixed(1);renderProgram()}},2600);
+ renderLib(true);
+}
+function esTick(){if(E().genre!=='moba')return;let ch=false;['h','a'].forEach(k=>ED()[k].forEach(p=>{if(p.dead>0){p.dead--;if(!p.dead)p.hp=100;ch=true}}));return ch}
+function setMode(mode){
+ const m=M();m.mode=mode;const d=S.data;
+ const sportSlots=['score','stat','panel','an','card','var','ref','ar'],esSlots=['etop','ehud','ecam','emini','ewp','ear','epanel'];
+ const p={...S.program};
+ if(mode==='esports'){
+  if(d.teamA==='GARUDA'&&d.teamB==='ELANG'){d.teamA='TUR';d.teamB='INA';d.scoreA=3;d.scoreB=8}
+  if(toSec(d.clock)===0)d.clock='10:41';
+  sportSlots.forEach(s=>delete p[s]);if(p.full&&p.full.tpl==='sp-fs')delete p.full;S.program=p;
+  ['es-top','es-hud','es-cam','es-mini'].forEach(putLive);libView='esports';
+ }else{
+  if(d.teamA==='TUR'&&d.teamB==='INA'){d.teamA='GARUDA';d.teamB='ELANG';d.scoreA=0;d.scoreB=0;d.clock='00:00'}
+  esSlots.forEach(s=>delete p[s]);S.program=p;putLiveScore();libView='sport';
+  if(simT){clearInterval(simT);simT=null}
+ }
+ if(mode==='esports'&&S.bg==='pitch')S.bg='arena';if(mode==='sport'&&S.bg==='arena')S.bg='pitch';
+ applyBg();renderProgram();renderAll();toast(mode==='esports'?'Mode Esports WEC':'Mode Sport');
+}
+
+/* ---------- library panel ---------- */
 let libView='templates',cat='all',q='';
-function renderLib(){
- const el=$('#lib');
+const secH=(id,title,body)=>`<details class="sec" data-sec="${id}" ${S.open[id]?'open':''}><summary>${title}</summary><div class="sb">${body}</div></details>`;
+const LB=(id,label)=>`<button class="btn sm ${onAir(id)?'air':''}" data-act="live" data-a="${id}" data-l="${esc(label||T[id].name)}">${onAir(id)?'■ Out · ':'▶ '}${esc(label||T[id].name)}</button>`;
+const B=(act,a,label,cls)=>`<button class="btn sm ${cls||''}" data-act="${act}" data-a="${esc(a)}">${label}</button>`;
+const IN=(path,label,val,type)=>`<div><label>${label}</label><input ${type?`type="${type}"`:''} data-bind="${path}" value="${esc(val)}"></div>`;
+const teamSw=(path,cur)=>`<div class="g2">${['h','a'].map(k=>`<button class="btn sm ${cur===k?'sel':''}" data-act="set" data-a="${path}=${k}">${esc(TC(k))}</button>`).join('')}</div>`;
+const posBtns=(path,cur)=>`<div class="g3">${[['tl','Kiri atas'],['tr','Kanan atas'],['c','Tengah'],['bl','Kiri bawah'],['br','Kanan bawah'],['full','Layar penuh']].map(([k,n])=>`<button class="btn xs ${cur===k?'sel':''}" data-act="set" data-a="${path}=${k}">${n}</button>`).join('')}</div>`;
+function renderLib(keep){
+ const el=$('#lib'),old=el.querySelector('.body'),st=keep&&old?old.scrollTop:0;
+ document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b.dataset.p===libView));
+ const m=M(),d=S.data;let h='';
  if(libView==='templates'){
   const list=TPL.filter(t=>(cat==='all'||t.cat===cat)&&t.name.toLowerCase().includes(q.toLowerCase()));
-  el.innerHTML=`<div class="ph"><h2>Templates</h2></div><div class="body">
+  h=`<div class="ph"><h2>Templates</h2><small>${TPL.length} grafis</small></div><div class="body">
   <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tq" placeholder="Search template..." value="${esc(q)}" aria-label="Cari template"></div>
   <div class="chips">${CATS.map(([k,n])=>`<button data-cat="${k}" class="${cat===k?'on':''}">${n}</button>`).join('')}</div>
-  <div class="tgrid">${list.map(t=>`<button class="tcard ${S.tpl===t.id?'on':''}" data-tpl="${t.id}">${t.fav?'<b class="star">★</b>':''}<div class="frame mini" data-mini="${t.id}"></div><span>${esc(t.name)}</span></button>`).join('')||'<p class="hint">Tidak ada template yang cocok.</p>'}</div></div>`;
-  el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini;const st={...S.style,...T[id].def,opacity:100,...(MINI[id]||MINI[T[id].cat])};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
+  <div class="tgrid">${list.map(t=>`<button class="tcard ${S.tpl===t.id?'on':''}" data-tpl="${t.id}">${t.fav?'<b class="star">★</b>':''}${onAir(t.id)?'<b class="oa">ON AIR</b>':''}<div class="frame mini" data-mini="${t.id}"></div><span>${esc(t.name)}</span></button>`).join('')||'<p class="hint">Tidak ada template yang cocok.</p>'}</div></div>`;
+ }else if(libView==='sport'){
+  const per=['1H','2H','ET','PEN','HT','FT'],t=m.roster[m.team]||[],et=m.roster[m.ek]||[];
+  h=`<div class="ph"><h2>Sport</h2>${m.mode==='sport'?'<span class="tag">Mode aktif</span>':B('mode','sport','Aktifkan mode Sport','xs')}</div><div class="body">
+  ${secH('score','Skor &amp; jam',`<div class="g2">${IN('data.teamA','Kandang',d.teamA)}${IN('data.teamB','Tamu',d.teamB)}</div>
+   <div class="big" style="margin-top:10px">${['h','a'].map(k=>`<div><small style="color:var(--mut)">${esc(TC(k))}</small><b>${+d[k==='h'?'scoreA':'scoreB']||0}</b><div class="r">${B('goal',k+':-1','−1')}${B('goal',k+':1','+1','gold')}</div></div>`).join('')}</div>
+   ${m.scorer?`<div class="scp"><span>Pencetak gol ${esc(TC(m.scorer))}? Pilih untuk tayang sebagai CG:</span>${(m.roster[m.scorer]||[]).map((p,i)=>B('scorer',i,'#'+esc(p[0])+' '+esc(String(p[1]).split(' ')[0]),'xs')).join('')}${B('scorer','x','Lewati','xs')}</div>`:''}
+   <div class="g3" style="margin-top:10px">${B('clock','go',clk?'⏸ Jam stop':'▶ Jam mulai')}${B('clock','rst','Reset')}<select data-bind="data.period" aria-label="Babak">${per.map(x=>`<option ${d.period===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="g2" style="margin-top:8px"><div><label>Tambahan waktu</label><select data-bind="data.extra" data-num="1">${[0,1,2,3,4,5,6,7,8,9,10].map(x=>`<option value="${x}" ${+d.extra===x?'selected':''}>${x?'+'+x+' menit':'Tidak ada'}</option>`).join('')}</select></div><div><label>&nbsp;</label>${B('extra','','Umumkan tambahan','full')}</div></div>
+   <div class="bg" style="margin-top:10px">${LB('score-football','Scoreboard')}</div>
+   <label class="ck" style="margin-top:10px"><input type="checkbox" data-bind="m.auto" ${m.auto?'checked':''}>Saat gol: tampilkan scoreboard + bump GOAL! otomatis</label>`)}
+  ${secH('team','Tim, warna &amp; logo',`<div class="g2"><div><label>Warna ${esc(TC('h'))}</label><input type="color" data-bind="data.colorA" value="${esc(d.colorA)}"></div><div><label>Warna ${esc(TC('a'))}</label><input type="color" data-bind="data.colorB" value="${esc(d.colorB)}"></div></div>
+   <label>Logo tim (tampil di scoreboard Sport &amp; Esports)</label><div class="g2">${['A','B'].map(x=>`<div class="logo"><div class="lp">${d['logo'+x]?`<img src="${esc(d['logo'+x])}" alt="">`:'<small style="color:#666">—</small>'}</div><div class="bg">${B('pick','logo'+x,'Pilih','xs')}${d['logo'+x]?B('unset','data.logo'+x,'Hapus','xs'):''}</div></div>`).join('')}</div>`)}
+  ${secH('players','Pemain &amp; lineup',`${teamSw('m.team',m.team)}
+   <div style="margin-top:8px">${t.map((p,i)=>`<div class="prow"><b>${esc(p[0])}</b><span>${esc(p[1])}</span><em>${esc(p[2])}</em>${B('pcg',i,'CG','xs')}${B('pcard',i,'Kartu','xs')}${B('pdel',i,'×','xs')}</div>`).join('')}</div>
+   <div class="g3" style="grid-template-columns:60px 1fr 64px auto;margin-top:8px;align-items:end"><input id="anum" placeholder="No" inputmode="numeric" aria-label="Nomor"><input id="anam" placeholder="Nama pemain" aria-label="Nama pemain"><input id="apos" placeholder="Posisi" aria-label="Posisi">${B('padd','','+')}</div>
+   <div class="bg" style="margin-top:10px">${LB('sp-lineup','Lineup '+TC(m.team))}${LB('sp-card','Kartu pemain')}</div>`)}
+  ${secH('event','Event: kartu, pergantian, VAR',`${teamSw('m.ek',m.ek)}
+   <label>Pemain</label><select data-bind="m.evp" data-num="1">${et.map((p,i)=>`<option value="${i}" ${+m.evp===i?'selected':''}>#${esc(p[0])} ${esc(p[1])}</option>`).join('')}</select>
+   <div class="g2" style="margin-top:8px">${B('card','y','Kartu kuning')}${B('card','r','Kartu merah','red')}</div>
+   <label>Pergantian: keluar → masuk</label><div class="g2"><select data-bind="m.svo" data-num="1">${et.slice(0,11).map((p,i)=>`<option value="${i}" ${+m.svo===i?'selected':''}>#${esc(p[0])} ${esc(p[1])}</option>`).join('')}</select><select data-bind="m.svi" data-num="1">${et.map((p,i)=>i<11?'':`<option value="${i}" ${+m.svi===i?'selected':''}>#${esc(p[0])} ${esc(p[1])}</option>`).join('')}</select></div>
+   <button class="btn sm full" data-act="sub" style="margin-top:8px">Ganti pemain</button>
+   <label>VAR</label><div class="g2"><select data-bind="m.varCat">${['Possible Penalty','Possible Red Card','Goal Check','Offside Check'].map(x=>`<option ${m.varCat===x?'selected':''}>${x}</option>`).join('')}</select><select data-bind="m.varDec">${['Pengecekan sedang berlangsung','Keputusan: gol sah','Keputusan: gol dianulir','Keputusan: penalti','Keputusan: tidak ada penalti','Keputusan: kartu merah'].map(x=>`<option ${m.varDec===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="bg" style="margin-top:8px">${LB('sp-var','VAR')}</div>
+   <label>Teknologi wasit</label><div class="g3">${B('ref','glt','Goal-line',m.ref==='glt'&&onAir('sp-ref')?'sel':'')}${B('ref','saot','Offside 3D',m.ref==='saot'&&onAir('sp-ref')?'sel':'')}${B('ref','off','Tutup','red')}</div>`)}
+  ${secH('stats','Statistik &amp; analitik',`<label>Penguasaan bola ${esc(TC('h'))}: <b id="possV">${m.poss}</b>%</label><div class="range"><input type="range" min="0" max="100" data-bind="m.poss" data-num="1" value="${m.poss}"></div>
+   <div class="bg" style="margin-top:8px">${LB('sp-poss','Stat penguasaan')}</div>
+   <label>Panel analitik</label><div class="g3">${[['stat','Statistik'],['xg','xG & menang'],['mom','Momentum'],['heat','Heatmap'],['net','Jaringan umpan'],['phys','Fisik']].map(([k,n])=>B('an',k,n,'xs '+(m.anMode===k&&onAir('sp-an')?'sel':''))).join('')}</div>
+   <div class="g2" style="margin-top:8px">${B('mom','','Acak momentum')}${B('out','sp-an','Out analitik','red')}</div>
+   <label>Input statistik langsung</label>${[['sh','Tembakan'],['on','Tepat sasaran'],['co','Sudut'],['fo','Pelanggaran'],['xg','xG (+0,1)']].map(([k,n])=>`<div class="prow"><span>${n}</span><em>${k==='xg'?m.stats.h.xg.toFixed(1):m.stats.h[k]} – ${k==='xg'?m.stats.a.xg.toFixed(1):m.stats.a[k]}</em>${B('stat','h:'+k,esc(TC('h'))+' +','xs')}${B('stat','a:'+k,esc(TC('a'))+' +','xs')}</div>`).join('')}`)}
+  ${secH('ar','AR lapangan',`<div class="g2">${[['wall','Pagar 9,15 m'],['carpet','Karpet sponsor'],['spot','Spotlight'],['tag','Tag pemain'],['safe','Safe area'],['mini','Alt-cast minimap']].map(([k,n])=>B('ar',k,n,m.ar[k]?'sel':'')).join('')}</div>${IN('m.arSpon','Teks karpet sponsor',m.arSpon)}`)}
+  ${secH('fs','Layar penuh: formasi, klasemen, jadwal',`<label>Formasi (tim sesuai bagian Pemain)</label><select data-bind="m.fmt">${['4-3-3','4-4-2','3-4-2-1','4-2-3-1','3-5-2'].map(x=>`<option ${m.fmt===x?'selected':''}>${x}</option>`).join('')}</select>
+   <div class="g2" style="margin-top:8px">${[['formasi','Formasi'],['klasemen','Klasemen'],['jadwal','Jadwal'],['lain','Skor lain']].map(([k,n])=>B('fs',k,n,m.fsMode===k&&onAir('sp-fs')?'sel':'')).join('')}</div><button class="btn sm red full" data-act="out" data-a="sp-fs" style="margin-top:8px">Out layar penuh</button>`)}
+  ${secH('log','Log pertandingan',`<ul class="log" id="mlog">${logHTML()}</ul>`)}
+  </div>`;
+ }else if(libView==='esports'){
+  const e=E(),D=ED(),tm=e.team;
+  h=`<div class="ph"><h2>Esports WEC</h2>${m.mode==='esports'?'<span class="tag">Mode aktif</span>':B('mode','esports','Aktifkan mode Esports','xs')}</div><div class="body">
+  ${secH('fmt','Format &amp; skor',`<div class="g2">${IN('data.teamA','Tim kiri',d.teamA)}${IN('data.teamB','Tim kanan',d.teamB)}</div>
+   <label>Genre / layout</label><select data-bind="m.e.genre">${[['moba','MOBA 5v5 (MLBB / WEC26)'],['fps','FPS Taktis (Valorant / CS2)']].map(([k,n])=>`<option value="${k}" ${e.genre===k?'selected':''}>${n}</option>`).join('')}</select>
+   <div class="g2"><div><label>Format seri</label><select data-bind="m.e.bo" data-num="1">${[1,3,5,7].map(x=>`<option value="${x}" ${+e.bo===x?'selected':''}>BEST OF ${x}</option>`).join('')}</select></div><div><label>Game</label><select data-bind="m.e.game">${[1,2,3,4,5,6,7].map(x=>`<option ${e.game==='GAME '+x?'selected':''}>GAME ${x}</option>`).join('')}</select></div></div>
+   <div class="big" style="margin-top:10px">${['h','a'].map(k=>`<div><small style="color:var(--mut)">Kill ${esc(TC(k))}</small><b>${+d[k==='h'?'scoreA':'scoreB']||0}</b><div class="r">${B('goal',k+':-1','−1')}${B('goal',k+':1','+1 Kill','gold')}</div></div>`).join('')}</div>
+   <div class="g3" style="margin-top:10px">${B('clock','go',clk?'⏸ Jam stop':'▶ Jam mulai')}${B('clock','rst','Reset')}${IN('data.clock','',d.clock).replace('<label></label>','')}</div>`)}
+  ${secH('layers','Layer grafis (On/Off)',`<div class="g2">${['es-top','es-hud','es-cam','es-mini','es-draft','es-dmg','es-wp','es-xray'].map(id=>LB(id)).join('')}</div><button class="btn sm full" data-act="led" style="margin-top:8px">Sync LED</button>`)}
+  ${secH('ident','Identitas turnamen, casters &amp; bendera',`<div class="g2">${IN('m.e.title','Judul tengah',e.title)}${IN('m.e.sub','Sub judul',e.sub)}${IN('m.e.badge','Badge atas',e.badge)}${IN('m.e.day','Hari',e.day)}${IN('m.e.round','Babak',e.round)}${IN('m.e.casters','Casters',e.casters)}${IN('m.e.spon','Sponsor kanan',e.spon)}${IN('m.e.turret','Status turret',e.turret)}${IN('m.e.flagH','Bendera / kode kiri',e.flagH)}${IN('m.e.flagA','Bendera / kode kanan',e.flagA)}</div><p class="note">Logo tim dari bagian Sport menggantikan bendera.</p>`)}
+  ${secH('gold','Gold, objektif &amp; skor seri',`<div class="g2">${IN('m.e.gold.h','Gold '+TC('h')+' (K)',e.gold.h,'number')}${IN('m.e.gold.a','Gold '+TC('a')+' (K)',e.gold.a,'number')}</div>
+   <label>Skor seri (map wins): ${e.wins.h} – ${e.wins.a}</label><div class="g3">${B('win','h','+1 '+esc(TC('h')))}${B('win','a','+1 '+esc(TC('a')))}${B('win','x','Reset','red')}</div>
+   ${['h','a'].map(k=>`<label>Objektif ${esc(TC(k))} · Turret ${e.obj[k].t} · Turtle ${e.obj[k].u} · Lord ${e.obj[k].l}</label><div class="g3">${B('obj',k+':t','Turret +1','xs')}${B('obj',k+':u','Turtle +1','xs')}${B('obj',k+':l','Lord +1','xs')}</div>`).join('')}`)}
+  ${secH('pcam','Player cam bawah',`<div class="g2"><div><label>Cam kiri</label><select data-bind="m.e.cam.h" data-num="1">${D.h.map((p,i)=>`<option value="${i}" ${e.cam.h===i?'selected':''}>${esc(p.ign)} (${esc(p.hero)})</option>`).join('')}</select></div><div><label>Cam kanan</label><select data-bind="m.e.cam.a" data-num="1">${D.a.map((p,i)=>`<option value="${i}" ${e.cam.a===i?'selected':''}>${esc(p.ign)} (${esc(p.hero)})</option>`).join('')}</select></div></div>
+   <div class="g3" style="margin-top:8px">${B('cycle','','Acak sorotan','xs')}${B('webcam','l','Webcam → kiri','xs')}${B('webcam','r','Webcam → kanan','xs')}</div><p class="note">Kamera/capture card lain bisa diarahkan dari panel Kamera.</p>`)}
+  ${secH('trg','Trigger event live',`<div class="g3">${B('kill','','Kill + streak','gold')}${B('spike','','Power spike')}${B('objt','',e.genre==='moba'?'Timer Lord':'Spike planted')}</div>
+   <button class="btn sm full ${simT?'air':'gold'}" data-act="sim" style="margin-top:8px">${simT?'■ Hentikan auto-simulasi':'▶ Mulai auto-simulasi pertandingan'}</button>
+   <label class="ck" style="margin-top:10px"><input type="checkbox" data-bind="m.auto" ${m.auto?'checked':''}>Streak 3+ memicu bump otomatis</label>`)}
+  ${secH('roster','Roster 5v5 aktif',`${teamSw('m.e.team',tm)}<div style="margin-top:8px">${D[tm].map((p,i)=>`<div class="prow ${p.dead?'dead':''}"><b>Lv${+p.lv}</b><span>${esc(p.ign)} (${esc(p.hero)}) · ${p.k}/${p.d}/${p.a}</span>${B('ecam',i,'Cam','xs')}${B('elim',i,p.dead?'Revive':'Elim','xs')}${B('lvup',i,'Lv+','xs')}${B('ult',i,p.ult?'Ult ✓':'Ult','xs')}</div>`).join('')}</div>`)}
+  ${secH('log','Log pertandingan',`<ul class="log" id="mlog">${logHTML()}</ul>`)}
+  </div>`;
  }else if(libView==='media'){
-  const bgs=[['studio','Studio (contoh kamera)'],['checker','Transparan'],['green','Chroma hijau'],['black','Hitam']];
-  el.innerHTML=`<div class="ph"><h2>Media</h2></div><div class="body">
-  <p class="hint" style="margin-top:0">Latar monitor hanya untuk melihat hasil. Grafis yang keluar ke output tetap transparan.</p>
-  <label>Latar Preview & Program</label><div class="tgrid">${bgs.map(([k,n])=>`<button class="tcard ${S.bg===k?'on':''}" data-bg="${k}"><div class="frame">${bgHTML(k)}</div><span>${n}</span></button>`).join('')}
-  ${String(S.bg).startsWith('data:')?`<button class="tcard on" data-bg="${'img'}"><div class="frame">${bgHTML(S.bg)}</div><span>Gambar unggahan</span></button>`:''}</div>
-  <label>Pakai foto / screenshot kamera sendiri</label><button class="btn" id="bgUp">Unggah gambar latar</button></div>`;
+  const bgs=[['studio','Studio'],['pitch','Lapangan'],['arena','Arena esports'],['checker','Transparan'],['green','Chroma hijau'],['black','Hitam']],v=m.vid,im=m.img;
+  h=`<div class="ph"><h2>Media</h2></div><div class="body">
+  ${secH('vid','Video overlay / sponsor / klip',`<label class="drop">${v.name?'✓ '+esc(v.name):'+ Pilih file video overlay (MP4 / WebM)'}<input type="file" accept="video/*" data-file="vid"></label>
+   <label>Posisi video</label>${posBtns('m.vid.pos',v.pos)}
+   <label>Ukuran: <b>${v.size}</b>%</label><div class="range"><input type="range" min="10" max="100" data-bind="m.vid.size" data-num="1" value="${v.size}"></div>
+   <div class="g2" style="margin-top:6px"><label class="ck"><input type="checkbox" data-bind="m.vid.loop" ${v.loop?'checked':''}>Ulang (loop)</label><label class="ck"><input type="checkbox" data-bind="m.vid.mute" ${v.mute?'checked':''}>Tanpa suara</label></div>
+   <div class="bg" style="margin-top:8px">${LB('media-video','Video overlay')}</div><p class="note">Video otomatis dijeda saat keluar supaya tidak membebani komputer.</p>`)}
+  ${secH('bump','Flashbump &amp; stinger',`<label>Teks flashbump</label><input data-bind="m.bump" value="${esc(m.bump)}">
+   <div class="bg" style="margin-top:8px">${['REPLAY','GOAL!','MANIAC!','SAVAGE!','WIPEOUT!'].map(x=>B('set','m.bump='+x,x,'xs '+(m.bump===x?'sel':''))).join('')}</div>
+   <button class="btn sm gold full" data-act="bump" style="margin-top:8px">▶ Play bump / stinger (B)</button>
+   <label>Video stinger transparan (opsional, menggantikan animasi bawaan)</label><label class="drop">${m.stinger?'✓ Stinger terpasang':'+ Pilih video stinger (WebM / MP4)'}<input type="file" accept="video/*" data-file="stinger"></label>
+   ${m.stinger?B('stclr','','Hapus stinger, pakai animasi bawaan','red full'):''}`)}
+  ${secH('img','Gambar sendiri (PNG logo sponsor, poster)',`<label class="drop">${im.src?'✓ Gambar terpasang':'+ Pilih gambar dari perangkat'}<input type="file" accept="image/*" data-file="img"></label>
+   <label>Posisi</label>${posBtns('m.img.pos',im.pos)}
+   <label>Ukuran: <b>${im.size}</b>%</label><div class="range"><input type="range" min="5" max="100" data-bind="m.img.size" data-num="1" value="${im.size}"></div>
+   <div class="bg" style="margin-top:8px">${LB('media-img','Gambar')}</div>`)}
+  ${secH('bgm','Latar monitor',`<p class="note" style="margin-top:0">Hanya untuk melihat hasil. Output tetap transparan.</p><div class="tgrid" style="margin-top:8px">${bgs.map(([k,n])=>`<button class="tcard ${S.bg===k?'on':''}" data-bg="${k}"><div class="frame">${bgHTML(k)}</div><span>${n}</span></button>`).join('')}${String(S.bg).startsWith('data:')?`<button class="tcard on" data-bg="img"><div class="frame">${bgHTML(S.bg)}</div><span>Gambar unggahan</span></button>`:''}</div><button class="btn sm full" id="bgUp" style="margin-top:8px">Unggah foto / screenshot kamera</button>`)}
+  </div>`;
+ }else if(libView==='camera'){
+  h=`<div class="ph"><h2>Kamera</h2></div><div class="body">
+  ${secH('cam','Sumber video',`<label>Profil resolusi (hemat GPU/USB)</label><select data-bind="m.camRes">${[['480','480p Saver (paling ringan untuk player cam)'],['720','720p Balanced (rekomendasi multi-cam)'],['1080','1080p Full HD (capture card utama)']].map(([k,n])=>`<option value="${k}" ${m.camRes===k?'selected':''}>${n}</option>`).join('')}</select>
+   <button class="btn sm gold full" data-act="camask" style="margin-top:10px">Izinkan &amp; deteksi kamera</button>
+   <div style="margin-top:8px">${camList.map((c,i)=>`<div class="prow"><span>${esc(c.label||'Kamera '+(i+1))}</span>${B('camto',i+':pgm','Ke PGM','xs')}${B('camto',i+':l','Cam kiri','xs')}${B('camto',i+':r','Cam kanan','xs')}</div>`).join('')}</div>
+   <div class="g2" style="margin-top:8px">${B('screen','','Tangkap layar / gameplay')}${B('camoff','','Matikan video utama','red')}</div>
+   <p class="note">${esc(camMsg)}</p>
+   <div class="bg" style="margin-top:8px">${LB('cam','Kamera utama di Program')}</div>
+   <p class="note">Webcam, capture card, NDI virtual camera atau OBS Virtual Camera bisa dipakai. Akses kamera butuh halaman yang dibuka langsung (misalnya dari Vercel), bukan pratinjau tertanam.</p>`)}
+  </div>`;
  }else{
-  el.innerHTML=`<div class="ph"><h2>Brand</h2></div><div class="body">
+  h=`<div class="ph"><h2>Brand</h2></div><div class="body">
   <label>Logo di grafis</label><div class="logo"><div class="lp">${logoH()}</div><button class="btn sm" data-logo="up">Ganti</button><button class="btn sm" data-logo="rm" ${S.logo?'':'disabled'}>Hapus</button></div>
   <label>Warna aksen</label>${swatches()}
-  <p class="hint">Warna dan logo berlaku untuk semua template. Grafis yang sedang tayang ikut berubah setelah tombol perbarui (⟳) di monitor Preview.</p></div>`;
+  <label>Warna tim</label><div class="sw"><input type="color" data-bind="data.colorA" value="${esc(d.colorA)}" aria-label="Warna tim A"><input type="color" data-bind="data.colorB" value="${esc(d.colorB)}" aria-label="Warna tim B"></div>
+  <p class="hint">Warna aksen dan logo berlaku untuk semua template. Grafis on air ikut berubah setelah tombol perbarui (⟳) di monitor Preview.</p></div>`;
  }
+ el.innerHTML=h;
+ el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
+ const nb=el.querySelector('.body');if(nb&&st)nb.scrollTop=st;
 }
+const MINI={lt:{x:70,y:620,scale:200},'strap-elegant':{x:0,y:620,scale:200},'score-football':{x:60,y:400,scale:190},'score-esports':{x:960,y:330,scale:185,align:'center'},ticker:{y:440},bug:{x:1860,y:380,scale:320,align:'right'}};
 const swatches=()=>`<div class="sw">${ACC.map(c=>`<button data-acc="${c}" class="${S.style.accent===c?'on':''}" style="background:${c}" aria-label="Aksen ${c}"></button>`).join('')}<input type="color" id="accC" value="${esc(S.style.accent)}" aria-label="Warna aksen bebas"></div>`;
 
 /* ---------- properties panel ---------- */
@@ -598,30 +1141,32 @@ function renderProps(){
  document.querySelectorAll('#ptabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===ptab));
  if(ptab==='prop'){
   const titles=[...new Set(S.bank.map(p=>p.title))];
-  b.innerHTML=`<label style="margin-top:14px">Template</label><select id="tplSel">${TPL.map(x=>`<option value="${x.id}" ${x.id===S.tpl?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`+
+  const mod=t.fix?`<p class="hint" style="margin-top:14px">Isi grafis ini diambil langsung dari panel ${t.cat==='sport'?'Sport':t.cat==='esports'?'Esports':t.id==='cam'?'Kamera':'Media'}, jadi perubahan di sana langsung tampil di Program.</p><button class="btn sm full" data-act="panel" data-a="${t.cat==='sport'?'sport':t.cat==='esports'?'esports':t.id==='cam'?'camera':'media'}">Buka panel ${t.cat==='sport'?'Sport':t.cat==='esports'?'Esports':t.id==='cam'?'Kamera':'Media'}</button>`:'';
+  b.innerHTML=`<label style="margin-top:14px">Template</label><select id="tplSel">${TPL.map(x=>`<option value="${x.id}" ${x.id===S.tpl?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`+mod+
   fieldsOf(S.tpl).map(([k,n,ty])=>{
-   if(k==='scores')return`<label>Skor ${esc(d.teamA)} · ${esc(d.teamB)}</label><div class="row2"><div class="score"><button data-sc="scoreA:-1">−</button><input data-f="scoreA" inputmode="numeric" value="${+d.scoreA||0}" aria-label="Skor A"><button data-sc="scoreA:1">+</button></div><div class="score"><button data-sc="scoreB:-1">−</button><input data-f="scoreB" inputmode="numeric" value="${+d.scoreB||0}" aria-label="Skor B"><button data-sc="scoreB:1">+</button></div></div><p class="hint">Skor langsung berubah di Program bila scoreboard ini sedang tayang.</p>`;
-   if(k==='clockf')return`<label>Waktu</label><div class="score"><input data-f="clock" value="${esc(d.clock)}" aria-label="Waktu"><button id="clkGo" title="Mulai / jeda" style="width:auto;padding:0 12px;font-size:13px">${clk?'Jeda':'Mulai'}</button><button id="clkRs" title="Reset" style="width:auto;padding:0 12px;font-size:13px">Reset</button></div>`;
-   if(k==='colors')return`<label>Warna tim</label><div class="sw"><input type="color" data-f="colorA" value="${esc(d.colorA)}" aria-label="Warna tim A"><input type="color" data-f="colorB" value="${esc(d.colorB)}" aria-label="Warna tim B"></div>`;
-   if(k==='speed')return`<label>Kecepatan (detik per putaran)</label><div class="range"><input type="range" min="6" max="60" data-f="speed" value="${+d.speed||22}"><output>${+d.speed||22}s</output></div>`;
-   if(ty==='area')return`<label>${n}</label><textarea data-f="${k}" rows="3">${esc(d[k])}</textarea>`;
-   if(k==='title')return`<label>${n}</label><input data-f="title" list="jbl" value="${esc(d.title)}"><datalist id="jbl">${titles.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
-   return`<label>${n}</label><input data-f="${k}" value="${esc(d[k])}">`;
+   if(k==='scores')return`<label>Skor ${esc(d.teamA)} · ${esc(d.teamB)}</label><div class="row2"><div class="score"><button data-sc="scoreA:-1">−</button><input data-bind="data.scoreA" data-num="1" inputmode="numeric" value="${+d.scoreA||0}" aria-label="Skor A"><button data-sc="scoreA:1">+</button></div><div class="score"><button data-sc="scoreB:-1">−</button><input data-bind="data.scoreB" data-num="1" inputmode="numeric" value="${+d.scoreB||0}" aria-label="Skor B"><button data-sc="scoreB:1">+</button></div></div><p class="hint">Scoreboard on air ikut berubah langsung.</p>`;
+   if(k==='clockf')return`<label>Waktu</label><div class="score"><input data-bind="data.clock" value="${esc(d.clock)}" aria-label="Waktu"><button data-act="clock" data-a="go" style="width:auto;padding:0 12px;font-size:13px">${clk?'Jeda':'Mulai'}</button><button data-act="clock" data-a="rst" style="width:auto;padding:0 12px;font-size:13px">Reset</button></div>`;
+   if(k==='colors')return`<label>Warna tim</label><div class="sw"><input type="color" data-bind="data.colorA" value="${esc(d.colorA)}" aria-label="Warna tim A"><input type="color" data-bind="data.colorB" value="${esc(d.colorB)}" aria-label="Warna tim B"></div>`;
+   if(k==='speed')return`<label>Kecepatan (detik per putaran)</label><div class="range"><input type="range" min="6" max="60" data-bind="data.speed" data-num="1" value="${+d.speed||22}"><output>${+d.speed||22}s</output></div>`;
+   if(ty==='area')return`<label>${n}</label><textarea data-bind="data.${k}" rows="3">${esc(d[k])}</textarea>`;
+   if(k==='title')return`<label>${n}</label><input data-bind="data.title" list="jbl" value="${esc(d.title)}"><datalist id="jbl">${titles.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+   return`<label>${n}</label><input data-bind="data.${k}" value="${esc(d[k])}">`;
   }).join('')+
   `<label>Logo</label><div class="logo"><div class="lp">${logoH()}</div><button class="btn sm" data-logo="up">Change</button><button class="btn sm" data-logo="rm" ${S.logo?'':'disabled'} aria-label="Hapus logo">🗑</button></div>
   <label>Warna Aksen</label>${swatches()}
   <div class="row2"><div><label>Animasi Masuk</label><select data-s="animIn">${ANIMS.map(([k,n])=>`<option value="${k}" ${st.animIn===k?'selected':''}>${n}</option>`).join('')}</select></div>
   <div><label>Animasi Keluar</label><select data-s="animOut">${ANIMS.map(([k,n])=>`<option value="${k}" ${st.animOut===k?'selected':''}>${n.replace(' In','')}</option>`).join('')}</select></div></div>
-  ${t.slot==='full'||t.slot==='ticker'?'':`<label>Posisi</label><div class="seg">${['left','center','right'].map(a=>`<button data-al="${a}" class="${st.align===a?'on':''}" aria-label="Rata ${a}">${alignIc[a]}</button>`).join('')}<button data-al="reset" title="Kembali ke posisi bawaan">Reset</button></div>
+  ${t.slot==='full'||t.slot==='ticker'||t.fix?'':`<label>Posisi</label><div class="seg">${['left','center','right'].map(a=>`<button data-al="${a}" class="${st.align===a?'on':''}" aria-label="Rata ${a}">${alignIc[a]}</button>`).join('')}<button data-al="reset" title="Kembali ke posisi bawaan">Reset</button></div>
   <div class="row2"><div><label>X</label><input type="number" data-s="x" value="${st.x}"></div><div><label>Y</label><input type="number" data-s="y" value="${st.y}"></div></div>`}`;
  }else if(ptab==='anim'){
   b.innerHTML=`<label style="margin-top:14px">Animasi Masuk</label><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${ANIMS.map(([k,n])=>`<button data-ai="${k}" class="${st.animIn===k?'on':''}">${n}</button>`).join('')}</div>
   <label>Animasi Keluar</label><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${ANIMS.map(([k,n])=>`<button data-ao="${k}" class="${st.animOut===k?'on':''}">${n.replace(' In','')}</button>`).join('')}</div>
   <label>Durasi animasi</label><div class="range"><input type="range" min="150" max="2000" step="50" data-s="dur" value="${st.dur}"><output>${st.dur} ms</output></div>
   <label>Lama tayang saat Auto</label><div class="range"><input type="range" min="2" max="30" data-s="autoSec" value="${st.autoSec}"><output>${st.autoSec} s</output></div>
-  <button class="btn" id="replay" style="margin-top:16px;width:100%">▶ Putar animasi masuk di Preview</button>`;
+  <button class="btn" id="replay" style="margin-top:16px;width:100%">▶ Putar animasi masuk di Preview</button>
+  <p class="hint">Grafis Sport, Esports dan Media yang ditayangkan dari panelnya memakai animasi bawaan masing-masing.</p>`;
  }else{
-  b.innerHTML=`<label style="margin-top:14px">Posisi X (px pada 1920×1080)</label><div class="range"><input type="range" min="0" max="1920" data-s="x" value="${st.x}"><output>${st.x}</output></div>
+  b.innerHTML=t.fix?'<p class="hint" style="margin-top:14px">Grafis ini punya posisi tetap. Posisi video dan gambar diatur di panel Media.</p>':`<label style="margin-top:14px">Posisi X (px pada 1920×1080)</label><div class="range"><input type="range" min="0" max="1920" data-s="x" value="${st.x}"><output>${st.x}</output></div>
   <label>Posisi Y</label><div class="range"><input type="range" min="0" max="1080" data-s="y" value="${st.y}"><output>${st.y}</output></div>
   <label>Skala</label><div class="range"><input type="range" min="40" max="200" data-s="scale" value="${st.scale}"><output>${st.scale}%</output></div>
   <label>Opasitas</label><div class="range"><input type="range" min="10" max="100" data-s="opacity" value="${st.opacity}"><output>${st.opacity}%</output></div>
@@ -631,28 +1176,30 @@ function renderProps(){
 }
 
 /* ---------- bank, take card, scenes ---------- */
-const avColor=n=>['#e2a72e','#c9ccd6','#f0b93c','#d6a06b','#9fb3d1','#e8c27a'][[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
-const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const avColor=n=>['#e2a72e','#c9ccd6','#f0b93c','#d6a06b','#9fb3d1','#e8c27a'][[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
+const ini=n=>String(n).split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();
+let bankSig='';
+function renderBankLite(){const s=(S.program.lt&&S.program.lt.data.name)||'';if(s!==bankSig)renderBank()}
 function renderBank(){
  $('#bankN').textContent=S.bank.length+' Data';
- const onName=S.program.lt&&S.program.lt.data.name;
+ const onName=S.program.lt&&S.program.lt.data.name;bankSig=onName||'';
  $('#blist').innerHTML=S.bank.map(p=>`<div class="brow ${p.id===S.bankSel?'sel':''}" data-pid="${p.id}"><span class="av" style="background:${avColor(p.name)}">${esc(ini(p.name))}</span><b>${esc(p.name)}${onName===p.name?'<span class="live-dot">ON AIR</span>':''}</b><span class="jb">${esc(p.title)}</span><button class="pick" data-pick="${p.id}">${p.id===S.bankSel?'Aktif':'Pilih'}</button><button class="play" data-go="${p.id}" aria-label="Pilih dan tayangkan ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></button></div>`).join('')+'<p class="sample">Daftar ini contoh. Klik dua kali sebuah baris untuk mengedit atau menghapus.</p>';
  renderWho();
 }
 function renderWho(){
  const t=T[S.tpl],d=S.data;
  let big,sub;
- if(t.cat==='lt'){big=d.name;sub=d.title}else if(t.cat==='score'){big=`${d.teamA} ${+d.scoreA||0} - ${+d.scoreB||0} ${d.teamB}`;sub=d.period}else if(t.cat==='full'){big=d.headline;sub=d.sub}else if(t.cat==='ticker'){big=d.label;sub=d.text}else{big=d.bugText;sub='Logo + badge'}
- $('#who').innerHTML=`<span class="av" style="background:${avColor(big||'x')}">${esc(ini(big||'?'))}</span><div style="position:relative;z-index:1;overflow:hidden"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(big)}</b><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</span><small>${esc(t.name)} · ${S.program[t.slot]&&S.program[t.slot].tpl===S.tpl?'sedang tayang':'siap tayang'}</small></div>`;
+ if(t.cat==='lt'){big=d.name;sub=d.title}else if(t.cat==='score'){big=`${d.teamA} ${+d.scoreA||0} - ${+d.scoreB||0} ${d.teamB}`;sub=d.period}else if(t.cat==='full'){big=d.headline;sub=d.sub}else if(t.cat==='ticker'){big=d.label;sub=d.text}else if(t.cat==='bug'){big=d.bugText;sub='Logo + badge'}else{big=t.name;sub=`${d.teamA} vs ${d.teamB}`}
+ $('#who').innerHTML=`<span class="av" style="background:${avColor(big||'x')}">${esc(ini(big||'?'))}</span><div style="position:relative;z-index:1;overflow:hidden"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(big)}</b><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</span><small>${esc(t.name)} · ${onAir(S.tpl)?'sedang tayang':'siap tayang'}</small></div>`;
 }
 let scSel=null;
 function renderScenes(){
- $('#sgrid').innerHTML=S.scenes.map(s=>`<button class="scard ${scSel===s.id?'on':''}" data-sc-id="${s.id}" title="Klik: muat ke Preview · Klik 2×: langsung tayang"><div class="frame">${bgHTML(s.tpl==='full-thanks'?'black':'studio')}<div class="layer">${layerHTML({tpl:s.tpl,data:s.data,style:s.style},'')}</div></div><span>${esc(s.name)}</span><i class="x" data-sc-del="${s.id}" aria-label="Hapus scene">✕</i></button>`).join('')+`<button class="addsc" id="scAdd">+ Simpan Preview jadi scene</button>`;
+ $('#sgrid').innerHTML=S.scenes.map(s=>T[s.tpl]?`<button class="scard ${scSel===s.id?'on':''}" data-sc-id="${s.id}" title="Klik: muat ke Preview · Klik 2×: langsung tayang"><div class="frame">${bgHTML(s.tpl==='full-thanks'?'black':'studio')}<div class="layer">${layerHTML({tpl:s.tpl,data:s.data,style:s.style},'')}</div></div><span>${esc(s.name)}</span><i class="x" data-sc-del="${s.id}" aria-label="Hapus scene">✕</i></button>`:'').join('')+`<button class="addsc" id="scAdd">+ Simpan Preview jadi scene</button>`;
 }
-function loadScene(id){const s=S.scenes.find(x=>x.id===id);if(!s)return;scSel=id;S.tpl=s.tpl;S.data={...S.data,...clone(s.data)};S.style={...S.style,...clone(s.style)};renderAll()}
+function loadScene(id){const s=S.scenes.find(x=>x.id===id);if(!s||!T[s.tpl])return;scSel=id;S.tpl=s.tpl;S.data={...S.data,...clone(s.data)};S.style={...S.style,...clone(s.style)};renderAll()}
 
-function applyBg(){document.querySelectorAll('.bdh').forEach(e=>e.innerHTML=bgHTML(S.bg));document.querySelectorAll('.mon .frame').forEach(f=>f.classList.toggle('showsafe',S.safe));$('#safeBtn').classList.toggle('on',S.safe)}
-function renderAll(){renderLib();renderProps();renderPreview();renderBank();renderScenes();$('#brandLogo').innerHTML=mark('#e2a72e');$('#pgmFmt').textContent=S.fmt;$('#fmtS').textContent=S.fmt;save()}
+function applyBg(){document.querySelectorAll('.bdh').forEach(e=>e.innerHTML=S.obs?bgHTML('checker'):bgHTML(S.bg));document.querySelectorAll('.mon .frame').forEach(f=>f.classList.toggle('showsafe',S.safe));$('#safeBtn').classList.toggle('on',S.safe);document.querySelectorAll('[data-act="obs"]').forEach(b=>b.classList.toggle('on',!!S.obs));document.querySelectorAll('[data-act="mode"]').forEach(b=>b.classList.toggle('on',b.dataset.a===M().mode&&b.closest('#modeSw')))}
+function renderAll(){renderLib(true);renderProps();renderPreview();renderBank();renderScenes();$('#brandLogo').innerHTML=mark('#e2a72e');$('#pgmFmt').textContent=S.fmt;$('#fmtS').textContent=S.fmt;applyBg();save()}
 function soft(){renderPreview();renderWho();save()}
 
 /* ---------- drawers & modals ---------- */
@@ -660,18 +1207,22 @@ function openDr(v){
  const b=$('#drB');$('#dr').classList.add('open');
  if(v==='output'){
   $('#drT').textContent='Output';
-  b.innerHTML=`<h3>Tampilkan output di layar ini</h3><p>Membuka Program tanpa antarmuka, untuk ditangkap OBS/vMix lewat Window Capture atau layar kedua.</p>
-  <div class="row2" style="margin-top:10px"><button class="btn gold" data-om="green">Latar hijau (chroma key)</button><button class="btn" data-om="black">Latar hitam (luma key)</button></div>
+  const url=location.href.split('#')[0]+'#output';
+  b.innerHTML=`<h3>Jendela Output terpisah</h3><p>Membuka Program tanpa antarmuka di jendela baru, berlatar transparan dan sinkron otomatis dengan controller. Pindahkan ke layar kedua atau tangkap dengan OBS.</p>
+  <button class="btn gold full" data-act="outwin" style="margin-top:8px">↗ Buka Output Window</button>
+  <h3>Browser Source OBS / vMix</h3><p>Tambahkan Browser Source 1920×1080 dengan alamat ini. Biarkan controller tetap terbuka di browser yang sama.</p>
+  <div class="code"><span>${esc(url)}</span><button class="btn sm" id="cpy">Salin</button></div>
+  <h3>Tampilkan output di layar ini</h3><p>Untuk Window Capture dengan key warna.</p>
+  <div class="row2" style="margin-top:10px"><button class="btn" data-om="green">Latar hijau (chroma)</button><button class="btn" data-om="black">Latar hitam (luma)</button></div>
   <button class="btn" data-om="checker" style="margin-top:8px;width:100%">Latar transparan (cek visual)</button>
-  <h3>Browser Source OBS / vMix (transparan)</h3><p>Setelah Dioverlay di-hosting sendiri (misalnya Vercel), tambahkan Browser Source 1920×1080 dengan alamat halaman yang diakhiri <b>#output</b>. Halaman itu berlatar transparan dan mengikuti tombol Take dari controller di browser yang sama.</p>
-  <div class="code"><span>https://domain-anda/dioverlay/#output</span><button class="btn sm" id="cpy">Salin</button></div>
-  <p class="hint">Di preview ini, halaman tertanam di claude.ai sehingga belum bisa dipakai langsung sebagai Browser Source.</p>`;
+  <p class="hint">Kamera yang dipilih di controller ikut tampil di Output Window. Browser Source OBS tidak bisa memakai kamera controller; pakai sumber kamera OBS sendiri di bawah overlay.</p>`;
  }else if(v==='settings'){
   $('#drT').textContent='Settings';
   b.innerHTML=`<label>Format output</label><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>
   <label>Panduan safe area di monitor</label><button class="btn" id="safeT">${S.safe?'Sembunyikan':'Tampilkan'} safe area</button>
-  <h3>Pintasan keyboard</h3><p><kbd>Space</kbd> / <kbd>Enter</kbd> Take · <kbd>A</kbd> Auto · <kbd>N</kbd> pembicara berikutnya · <kbd>U</kbd> perbarui on air · <kbd>Esc</kbd> keluarkan semua · <kbd>1</kbd>–<kbd>9</kbd> muat scene</p>
-  <h3>Data</h3><p>Name Bank, scene dan pengaturan disimpan di browser ini saja.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
+  <h3>Pintasan keyboard</h3><p><kbd>Space</kbd> / <kbd>Enter</kbd> Take · <kbd>A</kbd> Auto · <kbd>N</kbd> pembicara berikutnya · <kbd>U</kbd> perbarui on air · <kbd>J</kbd> jam mulai/stop · <kbd>B</kbd> bump · <kbd>K</kbd> trigger kill · <kbd>Esc</kbd> keluarkan semua · <kbd>1</kbd>–<kbd>9</kbd> muat scene</p>
+  <h3>API untuk Stream Deck / skrip</h3><p>Dari konsol atau skrip di halaman yang sama: <code>dioverlayTrigger('GOAL')</code>, <code>'KILL'</code> dengan <code>{team:'a'}</code>, <code>'MANIAC'</code>, <code>'SAVAGE'</code>, <code>'REPLAY'</code>, <code>'MODE_ESPORTS'</code>, <code>'MODE_SPORT'</code>.</p>
+  <h3>Data</h3><p>Name Bank, scene, roster dan pengaturan disimpan di browser ini saja.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
  }else{
   $('#drT').textContent='Scenes';
   b.innerHTML=`<p>Scene menyimpan template, isi teks, warna, posisi dan animasi. Klik untuk memuat ke Preview, klik 2× untuk langsung tayang.</p>`+S.scenes.map((s,i)=>`<div class="logo" style="margin-top:10px"><span class="tag">${i+1}</span><input data-rn="${s.id}" value="${esc(s.name)}" aria-label="Nama scene"><button class="btn sm" data-ld="${s.id}">Muat</button><button class="btn sm red" data-sc-del="${s.id}">Hapus</button></div>`).join('')+`<button class="btn gold" id="scAdd2" style="margin-top:16px;width:100%">+ Simpan Preview sekarang jadi scene</button>`;
@@ -691,21 +1242,84 @@ function editPerson(p){
  });
 }
 
+/* ---------- generic binding ---------- */
+function setPath(path,val){const ks=path.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=val}
+function getPath(path){return path.split('.').reduce((o,k)=>o&&o[k],S)}
+
+/* ---------- camera ---------- */
+let camList=[],camMsg='Belum ada kamera yang dideteksi.';
+const CAMCACHE={};
+const camCons=id=>{const r=+M().camRes||720,dm=r===480?{width:{ideal:640},height:{ideal:480}}:r===1080?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}};return{video:id?{deviceId:{exact:id},...dm,frameRate:{ideal:30}}:{...dm,frameRate:{ideal:30}}}};
+async function camAsk(){try{const s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop());camList=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');camMsg=camList.length?'Kamera terdeteksi. Pilih rute: PGM, Cam kiri atau Cam kanan.':'Tidak ada kamera terdeteksi.'}catch(e){camMsg='Akses kamera ditolak atau diblokir ('+e.name+'). Buka Dioverlay langsung dari alamat Vercel-nya, lalu izinkan kamera.'}renderLib(true)}
+async function camTo(i,target){const c=camList[i];if(!c)return;try{const k=c.deviceId+'_'+M().camRes;if(!CAMCACHE[k])CAMCACHE[k]=await navigator.mediaDevices.getUserMedia(camCons(c.deviceId));route(CAMCACHE[k],target,c.label||'Kamera '+(i+1))}catch(e){camMsg='Gagal membuka sumber: '+e.name;renderLib(true)}}
+function route(stream,target,name){window.DIO_STREAMS[target]=stream;if(target==='pgm'){liveOn('cam');S.program={...S.program,cam:{...S.program.cam,key:S.program.cam.key}}}camMsg=name+' → '+(target==='pgm'?'Program':target==='l'?'Player cam kiri':'Player cam kanan');renderPgmHard();renderLib(true)}
+function renderPgmHard(){/* force redraw of layers that hold video streams */['cam','ecam'].forEach(s=>{if(S.program[s])S.program={...S.program,[s]:{...S.program[s],key:uid()}}});renderProgram();renderPreview()}
+async function webcamTo(side){try{const s=await navigator.mediaDevices.getUserMedia(camCons());route(s,side,'Webcam')}catch(e){toast('Izin webcam ditolak atau diblokir ('+e.name+')')}}
+async function screenCap(){try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});route(s,'pgm','Tangkap layar');s.getVideoTracks()[0].onended=camOff}catch(e){camMsg='Tangkap layar gagal: '+e.name;renderLib(true)}}
+function camOff(){window.DIO_STREAMS.pgm=null;clearSlot('cam');camMsg='Video utama dimatikan.';renderLib(true)}
+
+/* ---------- actions (data-act) ---------- */
+const ACT={
+ mode:(a)=>setMode(a),
+ obs:()=>{S.obs=!S.obs;applyBg();save();toast(S.obs?'OBS Clean: latar monitor transparan':'OBS Clean mati')},
+ outwin:()=>{const u=location.href.split('#')[0]+'#output';try{outWin=window.open(u,'dioverlay_output','width=1280,height=720');if(!outWin)throw 0;setTimeout(syncState,600);setTimeout(syncState,1500);toast('Output Window dibuka')}catch(e){toast('Browser menolak membuka jendela baru. Izinkan pop-up untuk halaman ini.')}},
+ live:(a)=>{toggleLive(a);renderLib(true)},
+ out:(a)=>{if(onAir(a))clearSlot(T[a].slot);renderLib(true)},
+ panel:(a)=>{libView=a;renderLib()},
+ set:(a)=>{const[p,v]=a.split('=');const cur=getPath(p);setPath(p,typeof cur==='number'?+v:v);renderProgram();renderLib(true);soft()},
+ unset:(a)=>{setPath(a,null);renderProgram();renderLib(true);soft()},
+ goal:(a)=>{const[k,dl]=a.split(':');goal(k,+dl)},
+ scorer:(a)=>{const m=M(),k=m.scorer;m.scorer=null;if(a!=='x'){const p=m.roster[k][+a];if(p){m.log[0]=(m.log[0]||'')+' · '+p[1];cgDirect(p[1],'GOL · '+TC(k)+' · menit '+minute())}}renderLib(true);save()},
+ clock:(a)=>{if(a==='go')toggleClock();else{stopClock();S.data.clock='00:00';renderProgram();renderLib(true);renderProps();soft()}},
+ extra:()=>{const n=+S.data.extra;if(n){fx('ev',{text:`Tambahan waktu: ${n} menit`});log('Tambahan waktu '+n+' menit')}renderProgram()},
+ pick:(a)=>pickFile(a),
+ pcg:(a)=>{const m=M(),p=m.roster[m.team][+a];if(p)cgDirect(p[1],'#'+p[0]+' · '+p[2]+' · '+TC(m.team))},
+ pcard:(a)=>{const m=M();m.card={k:m.team,i:+a};liveOn('sp-card');renderProgram();renderLib(true)},
+ pdel:(a)=>{const m=M();m.roster[m.team].splice(+a,1);renderProgram();renderLib(true)},
+ padd:()=>{const n=$('#anum').value.trim(),nm=$('#anam').value.trim();if(!n||!nm)return toast('Isi nomor dan nama pemain');M().roster[M().team].push([n,nm,($('#apos').value.trim()||'-').toUpperCase()]);renderProgram();renderLib(true)},
+ card:(a)=>cardEv(a==='y'),
+ sub:()=>subEv(),
+ ref:(a)=>{if(a==='off'){clearSlot('ref')}else{M().ref=a;if(onAir('sp-ref'))putLive('sp-ref');else liveOn('sp-ref')}renderProgram();renderLib(true)},
+ an:(a)=>{M().anMode=a;liveOn('sp-an');renderProgram();renderLib(true)},
+ mom:()=>{const s=Math.random()*9;M().mom=Array.from({length:18},(_,i)=>+(Math.sin(i*1.3+s)*.6+(Math.random()-.5)*.8).toFixed(2));renderProgram()},
+ stat:(a)=>{const[t,k]=a.split(':'),s=M().stats[t];s[k]=k==='xg'?+(s[k]+.1).toFixed(1):s[k]+1;renderProgram();renderLib(true)},
+ ar:(a)=>{const ar=M().ar;ar[a]=ar[a]?0:1;if(Object.values(ar).some(Boolean))liveOn('sp-ar');else clearSlot('ar');renderProgram();renderLib(true)},
+ fs:(a)=>{M().fsMode=a;if(onAir('sp-fs'))renderProgram();else putLive('sp-fs');renderLib(true)},
+ led:()=>fx('led',{color:Math.random()>.5?S.data.colorA:S.data.colorB}),
+ win:(a)=>{const w=E().wins;if(a==='x'){w.h=0;w.a=0}else w[a]=Math.min(Math.ceil(E().bo/2),w[a]+1);renderProgram();renderLib(true)},
+ obj:(a)=>{const[k,t]=a.split(':');E().obj[k][t]++;renderProgram();renderLib(true)},
+ cycle:()=>{const c=E().cam;c.h=(c.h+1)%5;c.a=(c.a+1)%5;renderProgram();renderLib(true)},
+ webcam:(a)=>webcamTo(a),
+ kill:()=>killEvent(Math.random()>.45?'h':'a'),
+ spike:()=>spike(),
+ objt:()=>objective(),
+ sim:()=>toggleSim(),
+ ecam:(a)=>{E().cam[E().team]=+a;renderProgram();renderLib(true)},
+ elim:(a)=>{const p=ED()[E().team][+a];p.dead=p.dead?0:(E().genre==='moba'?18:1);p.hp=p.dead?0:100;renderProgram();renderLib(true)},
+ lvup:(a)=>{const p=ED()[E().team][+a];p.lv=Math.min(15,p.lv+1);renderProgram();renderLib(true)},
+ ult:(a)=>{const p=ED()[E().team][+a];p.ult=p.ult?0:1;renderProgram();renderLib(true)},
+ bump:()=>bump(),
+ stclr:()=>{M().stinger=null;renderLib(true)},
+ camask:()=>camAsk(),
+ camto:(a)=>{const[i,t]=a.split(':');camTo(+i,t)},
+ screen:()=>screenCap(),
+ camoff:()=>camOff()
+};
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  const g=(s)=>e.target.closest(s);let x;
+ if(x=g('[data-act]')){const f=ACT[x.dataset.act];if(f){f(x.dataset.a,x);return}}
  if(x=g('#nav button')){const v=x.dataset.v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b===x));if(v!=='graphics')openDr(v);else closeDr();return}
- if(x=g('#rail button')){const p=x.dataset.p;if(p==='scenes'||p==='settings'){openDr(p);return}libView=p;document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b===x));renderLib();return}
- if(x=g('[data-cat]')){cat=x.dataset.cat;renderLib();return}
+ if(x=g('#rail button')){const p=x.dataset.p;if(p==='settings'){openDr(p);return}libView=p;renderLib();return}
+ if(x=g('[data-cat]')){cat=x.dataset.cat;renderLib(true);return}
  if(x=g('[data-tpl]')){setTpl(x.dataset.tpl);return}
- if(x=g('[data-bg]')){if(x.dataset.bg!=='img')S.bg=x.dataset.bg;applyBg();renderLib();save();return}
+ if(x=g('[data-bg]')){if(x.dataset.bg!=='img')S.bg=x.dataset.bg;S.obs=false;applyBg();renderLib(true);save();return}
  if(g('#bgUp')){pickFile('bg');return}
  if(x=g('[data-logo]')){if(x.dataset.logo==='up')pickFile('logo');else{S.logo=null;renderAll()}return}
- if(x=g('[data-acc]')){S.style.accent=x.dataset.acc;renderLib();renderProps();soft();return}
+ if(x=g('[data-acc]')){S.style.accent=x.dataset.acc;renderLib(true);renderProps();soft();return}
  if(x=g('#ptabs button')){ptab=x.dataset.t;renderProps();return}
- if(x=g('[data-sc]')){const[k,dlt]=x.dataset.sc.split(':');S.data[k]=Math.max(0,(+S.data[k]||0)+ +dlt);renderProps();soft();liveScore();return}
- if(g('#clkGo')){toggleClock();return}
- if(g('#clkRs')){stopClock();S.data.clock='00:00';renderProps();soft();liveScore();return}
+ if(x=g('[data-sc]')){const[k,dlt]=x.dataset.sc.split(':');S.data[k]=Math.max(0,(+S.data[k]||0)+ +dlt);renderProps();soft();renderProgram();return}
  if(x=g('[data-al]')){const a=x.dataset.al;if(a==='reset')Object.assign(S.style,T[S.tpl].def,{scale:100,opacity:100});else{S.style.align=a;S.style.x={left:T[S.tpl].def.align==='left'?T[S.tpl].def.x:96,center:960,right:1824}[a]}renderProps();soft();return}
  if(x=g('[data-ai]')){S.style.animIn=x.dataset.ai;renderProps();save();return}
  if(x=g('[data-ao]')){S.style.animOut=x.dataset.ao;renderProps();save();return}
@@ -715,92 +1329,123 @@ document.addEventListener('click',e=>{
  if(g('#takeBtn')){take(false);return}
  if(g('#autoBtn')){take(true);return}
  if(g('#nextBtn')){nextPerson();return}
- if(g('#outSlotBtn')){clearSlot(T[S.tpl].slot);return}
- if(g('#clrBtn')){clearAll();return}
- if(x=g('[data-out]')){clearSlot(x.dataset.out);return}
+ if(g('#outSlotBtn')){clearSlot(T[S.tpl].slot);renderLib(true);return}
+ if(g('#clrBtn')){clearAll();renderLib(true);return}
+ if(x=g('[data-out]')){clearSlot(x.dataset.out);renderLib(true);return}
  if(g('#upBtn')){updateLive();return}
  if(g('#safeBtn')||g('#safeT')){S.safe=!S.safe;applyBg();save();if(g('#safeT'))openDr('settings');return}
- if(g('#bdBtn')){const o=['studio','checker','green','black'];S.bg=o[(o.indexOf(S.bg)+1)%o.length];applyBg();if(libView==='media')renderLib();save();return}
+ if(g('#bdBtn')){const o=['studio','pitch','arena','checker','green','black'];S.obs=false;S.bg=o[(o.indexOf(S.bg)+1)%o.length];applyBg();if(libView==='media')renderLib(true);save();return}
  if(x=g('[data-sc-del]')){e.stopPropagation();S.scenes=S.scenes.filter(s=>s.id!==x.dataset.scDel);renderScenes();save();if($('#dr').classList.contains('open'))openDr('scenes');return}
  if(x=g('[data-sc-id]')){loadScene(x.dataset.scId);return}
  if(x=g('[data-ld]')){loadScene(x.dataset.ld);closeDr();return}
  if(g('#scAdd')||g('#scAdd2')){const n=S.scenes.length+1;S.scenes.push({id:uid(),name:String(n).padStart(2,'0')+'. '+T[S.tpl].name,tpl:S.tpl,data:clone(S.data),style:clone(S.style)});renderScenes();save();toast('Scene disimpan');if(g('#scAdd2'))openDr('scenes');return}
  if(g('#addBtn')){editPerson(null);return}
- if(g('#impBtn')){modal(`<h3>Impor Name Bank</h3><p class="hint">Satu orang per baris: <b>Nama ; Jabatan</b> (koma atau tab juga bisa). Bisa ditempel langsung dari Excel atau Google Sheets.</p><textarea id="mI" rows="8" placeholder="Dio Ifanto ; Technical Director"></textarea><label><input type="checkbox" id="mR" style="width:auto;margin-right:8px">Ganti seluruh daftar</label><div class="acts"><button class="btn" data-m="x">Batal</button><button class="btn gold" data-m="ok">Impor</button></div>`,()=>{const rows=$('#mI').value.split(/\n/).map(l=>l.split(/\s*[;\t,]\s*/)).filter(r=>r[0]&&r[0].trim()).map(([n,j])=>({id:uid(),name:n.trim(),title:(j||'').trim()}));if(!rows.length)return false;S.bank=$('#mR').checked?rows:S.bank.concat(rows);renderBank();save();toast(rows.length+' pembicara diimpor')});return}
- if(x=g('[data-m="x"]')){$('#modal').classList.remove('open');return}
+ if(g('#impBtn')){modal(`<h3>Impor Name Bank</h3><p class="hint">Satu orang per baris: <b>Nama ; Jabatan</b> (koma atau tab juga bisa). Bisa ditempel langsung dari Excel atau Google Sheets.</p><textarea id="mI" rows="8" placeholder="Dio Ifanto ; Technical Director"></textarea><label class="ck"><input type="checkbox" id="mR">Ganti seluruh daftar</label><div class="acts"><button class="btn" data-m="x">Batal</button><button class="btn gold" data-m="ok">Impor</button></div>`,()=>{const rows=$('#mI').value.split(/\n/).map(l=>l.split(/\s*[;\t,]\s*/)).filter(r=>r[0]&&r[0].trim()).map(([n,j])=>({id:uid(),name:n.trim(),title:(j||'').trim()}));if(!rows.length)return false;S.bank=$('#mR').checked?rows:S.bank.concat(rows);renderBank();save();toast(rows.length+' pembicara diimpor')});return}
+ if(g('[data-m="x"]')){$('#modal').classList.remove('open');return}
  if(e.target===$('#modal')){$('#modal').classList.remove('open');return}
  if(g('#drX')||e.target===$('#dr')){closeDr();document.querySelectorAll('#nav button').forEach((b,i)=>b.classList.toggle('on',i===0));return}
  if(x=g('[data-om]')){openOut(x.dataset.om);return}
  if(g('#outBtn')){openOut('green');return}
  if(g('#outX')){closeOut();return}
- if(g('#cpy')){navigator.clipboard&&navigator.clipboard.writeText('https://domain-anda/dioverlay/#output').then(()=>toast('Disalin'),()=>toast('Salin manual dari kotak di atas'));return}
+ if(g('#cpy')){const u=location.href.split('#')[0]+'#output';navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('Disalin'),()=>toast('Salin manual dari kotak di atas'));return}
  if(g('#rst')){try{localStorage.removeItem(KEY)}catch(_){}S=clone(DEF);S.program={};closeDr();applyBg();renderAll();renderProgram();toast('Data contoh dipulihkan');return}
 });
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-sec]')){S.open[d.dataset.sec]=d.open?1:0;save()}},true);
 document.addEventListener('dblclick',e=>{
  const r=e.target.closest('.brow');if(r&&!e.target.closest('button')){editPerson(S.bank.find(p=>p.id===r.dataset.pid));return}
  const s=e.target.closest('[data-sc-id]');if(s){loadScene(s.dataset.scId);take(false)}
 });
 document.addEventListener('input',e=>{
  const t=e.target;
- if(t.id==='tq'){q=t.value;const p=t.selectionStart;renderLib();const n=$('#tq');n.focus();n.setSelectionRange(p,p);return}
+ if(t.id==='tq'){q=t.value;const p=t.selectionStart;renderLib(true);const n=$('#tq');n.focus();n.setSelectionRange(p,p);return}
  if(t.id==='accC'){S.style.accent=t.value;soft();return}
- if(t.dataset.f){const k=t.dataset.f;S.data[k]=(k==='scoreA'||k==='scoreB'||k==='speed')?(+t.value||0):t.value;if(t.type==='range'&&t.nextElementSibling)t.nextElementSibling.textContent=t.value+'s';soft();if(/^score|clock/.test(k))liveScore();return}
+ if(t.dataset.bind){
+  const p=t.dataset.bind;let v=t.type==='checkbox'?t.checked:t.value;
+  if(t.dataset.num||t.type==='number'||t.type==='range')v=+v||0;
+  if(p==='m.e.gold.h'||p==='m.e.gold.a')v=+v||0;
+  setPath(p,v);
+  if(t.type==='range'){const o=t.closest('.range');const lb=(o&&o.previousElementSibling)||null;if(lb&&lb.querySelector('b'))lb.querySelector('b').textContent=v;const out=o&&o.querySelector('output');if(out)out.textContent=v+(p==='data.speed'?'s':'')}
+  renderProgram();soft();
+  if(t.tagName==='SELECT'||t.type==='checkbox'){renderLib(true);if(p.startsWith('data.'))renderProps()}
+  return}
  if(t.dataset.s){const k=t.dataset.s;S.style[k]=['x','y','scale','opacity','dur','autoSec'].includes(k)?+t.value:t.value;const o=t.nextElementSibling;if(o&&o.tagName==='OUTPUT')o.textContent=t.value+({scale:'%',opacity:'%',dur:' ms',autoSec:' s'}[k]||'');soft();return}
  if(t.dataset.rn){const s=S.scenes.find(x=>x.id===t.dataset.rn);if(s){s.name=t.value;renderScenes();save()}return}
 });
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='tplSel'){setTpl(t.value);return}
- if(t.id==='accC'){renderLib();renderProps();return}
+ if(t.id==='accC'){renderLib(true);renderProps();return}
  if(t.dataset.s==='animIn'||t.dataset.s==='animOut'){S.style[t.dataset.s]=t.value;save();return}
  if(t.id==='fmtSel'){S.fmt=t.value;renderAll();return}
+ if(t.dataset.bind&&(t.dataset.bind.startsWith('data.team')))renderLib(true);
+ if(t.dataset.file){const f=t.files[0];if(!f)return;const k=t.dataset.file;
+  if(k==='vid'){if(M().vid.src)try{URL.revokeObjectURL(M().vid.src)}catch(_){}M().vid.src=URL.createObjectURL(f);M().vid.name=f.name;if(onAir('media-video'))putLive('media-video');renderLib(true);renderPreview();toast('Video siap. Tekan Play untuk menayangkan.')}
+  else if(k==='stinger'){M().stinger=URL.createObjectURL(f);renderLib(true);toast('Stinger terpasang')}
+  else if(k==='img'){if(f.size>6e6)return toast('Gambar terlalu besar (maks 6 MB)');const r=new FileReader();r.onload=()=>{M().img.src=r.result;renderProgram();renderLib(true);renderPreview()};r.readAsDataURL(f)}
+ }
 });
 document.addEventListener('keydown',e=>{
- if(e.target.closest('input,textarea,select')||$('#modal').classList.contains('open')){if(e.key==='Escape')$('#modal').classList.remove('open');return}
+ if(e.target.closest('input:not([type=checkbox]):not([type=range]),textarea,select')||$('#modal').classList.contains('open')){if(e.key==='Escape')$('#modal').classList.remove('open');return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==='Escape'){if($('#outm').classList.contains('open')){closeOut();return}if($('#dr').classList.contains('open')){closeDr();return}clearAll();return}
- if(e.key===' '||e.key==='Enter'){if(e.target.closest('button')&&e.key==='Enter')return;e.preventDefault();take(false)}
+ if(e.key===' '||e.key==='Enter'){if(e.target.closest('button,summary')&&e.key==='Enter')return;e.preventDefault();take(false)}
  else if(e.key==='a'||e.key==='A')take(true);
  else if(e.key==='n'||e.key==='N')nextPerson();
  else if(e.key==='u'||e.key==='U')updateLive();
+ else if(e.key==='j'||e.key==='J')toggleClock();
+ else if(e.key==='b'||e.key==='B')bump();
+ else if(e.key==='k'||e.key==='K')killEvent(Math.random()>.45?'h':'a');
  else if(/^[1-9]$/.test(e.key)&&S.scenes[e.key-1])loadScene(S.scenes[e.key-1].id);
 });
 
-/* file pick */
+/* file pick (logos, backdrop) */
 let pickFor='logo';
 function pickFile(f){pickFor=f;$('#fileIn').value='';$('#fileIn').click()}
 $('#fileIn').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  if(f.size>4e6){toast('Gambar terlalu besar (maks 4 MB)');return}
- const r=new FileReader();r.onload=()=>{if(pickFor==='logo'){S.logo=r.result;renderAll()}else{S.bg=r.result;applyBg();renderLib();save()}toast(pickFor==='logo'?'Logo diganti':'Latar diganti')};r.readAsDataURL(f);
+ const r=new FileReader();r.onload=()=>{if(pickFor==='logo'){S.logo=r.result;renderAll()}else if(pickFor==='logoA'||pickFor==='logoB'){S.data[pickFor]=r.result;renderProgram();renderLib(true);soft()}else{S.bg=r.result;S.obs=false;applyBg();renderLib(true);save()}toast('Gambar dipasang')};r.readAsDataURL(f);
 });
 
 /* clock */
 let clk=null;
-function toggleClock(){if(clk){stopClock()}else{clk=setInterval(()=>{const[m,s]=String(S.data.clock).split(':').map(n=>+n||0);let t=m*60+s+1;S.data.clock=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');const i=document.querySelector('[data-f="clock"]');if(i&&document.activeElement!==i)i.value=S.data.clock;soft();liveScore()},1000)}renderProps()}
+function toggleClock(){if(clk){stopClock()}else{clk=setInterval(()=>{S.data.clock=mmss(toSec(S.data.clock)+1);const i=document.querySelector('[data-bind="data.clock"]');if(i&&document.activeElement!==i)i.value=S.data.clock;esTick();renderProgram();renderPreview()},1000)}renderLib(true);renderProps()}
 function stopClock(){clearInterval(clk);clk=null}
 
-/* output mode */
+/* in-page output mode */
 function openOut(bg){
  $('#outBg').innerHTML=bg==='checker'?bgHTML('checker'):`<div class="bd bd-${bg}"></div>`;
- $('#outL').innerHTML='';outR=renderer($('#outL'),true);outR(S.program);
+ $('#outL').innerHTML='';$('#outFx').innerHTML='';outR=renderer($('#outL'),true);outR(S.program);outFxOn=true;
  $('#outm').classList.add('open');closeDr();
  try{$('#outm').requestFullscreen&&$('#outm').requestFullscreen().catch(()=>{})}catch(_){}
 }
-function closeOut(){$('#outm').classList.remove('open');outR=null;try{document.fullscreenElement&&document.exitFullscreen()}catch(_){}}
+function closeOut(){$('#outm').classList.remove('open');outR=null;outFxOn=false;try{document.fullscreenElement&&document.exitFullscreen()}catch(_){}}
 
-/* clock top */
-const tickClock=()=>{const d=new Date();$('#clock').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')};
+const tickClock=()=>{const d=new Date();$('#clock').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')};
 setInterval(tickClock,1000);tickClock();
 
-/* #output route: transparent browser-source page that follows the controller */
-if(location.hash==='#output'){
- document.body.classList.add('out');$('#outBg').innerHTML='';
+/* render + video telemetry */
+let frames=0,last=performance.now();
+function perf(now){frames++;if(now-last>=1000){$('#fpsV').textContent=Math.round(frames*1000/(now-last));$('#vidV').textContent=[...document.querySelectorAll('video')].filter(v=>!v.paused).length;frames=0;last=now}requestAnimationFrame(perf)}
+
+/* API hook for Stream Deck, OCR scripts etc. */
+window.dioverlayTrigger=(action,payload={})=>{const a=String(action||'').toUpperCase();
+ if(['MANIAC','SAVAGE','WIPEOUT','REPLAY'].includes(a))bump(a+'!');
+ else if(a==='GOAL')goal(payload.team==='a'?'a':'h',1);
+ else if(a==='KILL')killEvent(payload.team==='a'?'a':'h');
+ else if(a==='MODE_ESPORTS')setMode('esports');else if(a==='MODE_SPORT')setMode('sport');
+ else if(a==='TAKE')take(false);else if(a==='CLEAR')clearAll();
+};
+
+/* ---------- start ---------- */
+if(OUT){
+ document.documentElement.classList.add('out');document.body.classList.add('out');$('#outBg').innerHTML='';
  outR=renderer($('#outL'),true);outR(S.program);
- const on=p=>{if(p.logo!==undefined)S.logo=p.logo;S.program=p.program||{};outR(S.program)};
- bc&&(bc.onmessage=e=>on(e.data));
- addEventListener('storage',e=>{if(e.key===KEY){try{const n=JSON.parse(e.newValue);on(n)}catch(_){}}});
+ if(bc)bc.onmessage=ev=>{const msg=ev.data||{};if(msg.S){S=msg.S;outR(S.program)}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ if(!bc)addEventListener('storage',e=>{if(e.key===KEY){try{S=JSON.parse(e.newValue);outR(S.program)}catch(_){}}});
 }else{
- applyBg();renderAll();renderProgram();
+ if(!bc)$('#syncV').textContent='lokal saja';
+ applyBg();renderAll();renderProgram();requestAnimationFrame(perf);
 }
 }
 </script>
