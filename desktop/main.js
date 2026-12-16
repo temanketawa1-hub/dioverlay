@@ -37,6 +37,29 @@ function startServer() {
       });
       return;
     }
+    if (url === '/api' || url.startsWith('/api/')) {
+      // remote control for Stream Deck / Bitfocus Companion / scripts on the LAN, e.g. GET /api/take, /api/scene?n=2, /api/set?name=Budi
+      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+      if (req.method === 'OPTIONS') { res.writeHead(204, { ...head, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end(); }
+      const action = decodeURIComponent(url.slice(5)).toUpperCase().replace(/[^A-Z_]/g, '');
+      if (!action) {
+        res.writeHead(200, head);
+        return res.end(JSON.stringify({ app: 'Dioverlay', actions: ['take', 'auto', 'next', 'prev', 'cue?n=1', 'scene?n=1', 'out', 'clear', 'update', 'bump?text=GOAL!', 'goal_a', 'goal_b', 'kill?team=a', 'clock', 'clock_reset', 'person_next', 'person_take', 'mode_umum', 'mode_sport', 'mode_esports', 'template?id=lt-modern', 'set?name=..&title=..&scoreA=1'] }));
+      }
+      const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+      const run = payload => {
+        if (!ctrl || ctrl.isDestroyed()) { res.writeHead(503, head); return res.end('{"ok":false,"error":"controller belum siap"}'); }
+        ctrl.webContents.send('dio:cmd', { action, payload });
+        res.writeHead(200, head); res.end(JSON.stringify({ ok: true, action }));
+      };
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', c => { body += c; if (body.length > 1e6) req.destroy(); });
+        req.on('end', () => { let j = {}; try { j = body ? JSON.parse(body) : {}; } catch { j = {}; } run({ ...q, ...(j && typeof j === 'object' ? j : {}) }); });
+        return;
+      }
+      return run(q);
+    }
     if (url === '/' || url === '/index.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return fs.createReadStream(APP_HTML).pipe(res);

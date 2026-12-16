@@ -16,3 +16,14 @@ cd desktop
 npm install
 npm start
 ```
+
+## Kontrol jarak jauh (Stream Deck / Bitfocus Companion)
+
+Aplikasi desktop membuka API HTTP di port 7070 untuk jaringan lokal. Contoh:
+
+- `http://IP-PC:7070/api/take` · `auto` · `next` · `prev` · `out` · `clear` · `update`
+- `http://IP-PC:7070/api/scene?n=3` (TAKE cue ke-3 rundown) · `cue?n=3` (muat ke Preview)
+- `http://IP-PC:7070/api/goal_a` · `goal_b` · `bump?text=GOAL!` · `clock` · `person_next`
+- `http://IP-PC:7070/api/set?name=Budi&title=Host` atau `set?scoreA=2&scoreB=1`
+
+Di Companion pakai modul **Generic HTTP**, aksi GET ke alamat di atas. Daftar lengkap: `http://IP-PC:7070/api`.

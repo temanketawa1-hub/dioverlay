@@ -90,6 +90,25 @@ svg{display:block}
 .scard:hover .x{display:grid}
 .addsc{border:1.5px dashed #3a3a40;border-radius:10px;display:grid;place-items:center;color:var(--mut);aspect-ratio:16/9;font-size:13px;padding:6px;text-align:center}
 .addsc:hover{border-color:var(--gold);color:var(--gold2)}
+.rdbar{display:flex;gap:8px;align-items:center;margin-bottom:8px;padding:8px;border:1px solid #5d4714;border-radius:10px;background:#18150c}
+.rdbar div{flex:1;font-size:12px;color:var(--mut);line-height:1.3}.rdbar div b{display:block;color:var(--ink);font-size:13px}
+.cue .cn{width:22px;flex:none;text-align:center;font:700 12px/1 'Inter';color:#77777f}
+.cue.cur{border-color:#7a1f21;background:#1f1012}.cue.cur .cn{color:var(--red)}
+.cue.nx .cn{color:var(--gold2)}.cue.nx{border-color:#3a3220}
+.cue .th{width:64px}
+.cue .cx{position:absolute;right:4px;top:4px;display:none;gap:1px;background:#202024;border:1px solid #333;border-radius:7px;padding:2px;z-index:3}.cue:hover .cx{display:flex}
+.cue .nm{font-size:13px}
+.cue .cx i{font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;color:#bbb;font-size:12px}.cue .cx i:hover{background:#2c2c31;color:#fff}
+.cue .tg{font-size:10px;font-weight:800;border-radius:4px;padding:1px 5px;flex:none}
+.cue.cur .tg{background:var(--red);color:#fff}.cue.nx .tg{background:var(--gold);color:#111}
+.cdw{display:flex;width:max-content;flex-direction:column;align-items:center;padding:1cqw 2.6cqw 1.3cqw;background:rgba(10,10,12,.9);border-radius:.6cqw;box-shadow:inset 0 .25cqw 0 var(--a);white-space:nowrap}
+.cdw small{font:600 .95cqw/1.2 var(--gf);letter-spacing:.2em;text-transform:uppercase;color:var(--a2)}
+.cdw b{font:700 5.2cqw/1 var(--gf);color:#fff;font-variant-numeric:tabular-nums;margin-top:.5cqw;letter-spacing:-.01em}
+.tod{display:flex;width:max-content;align-items:baseline;gap:.7cqw;padding:.55cqw 1.1cqw;background:rgba(10,10,12,.82);border-radius:.4cqw;box-shadow:inset .25cqw 0 0 var(--a);white-space:nowrap}
+.tod b{font:700 2.1cqw/1 var(--gf);color:#fff;font-variant-numeric:tabular-nums}
+.tod small{font:700 .9cqw/1 var(--gf);color:var(--a2);letter-spacing:.12em}
+.kgrid{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin-top:8px}.kgrid kbd{justify-self:start}
+.mrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #222226;font-size:13px}.mrow span{flex:1}.mrow code{font-size:11px;color:var(--mut)}
 .sample{color:#6f6f78;font-size:11.5px;margin:10px 2px 0}
 
 /* frames */
@@ -536,7 +555,7 @@ body.out .outm .ex{display:none}
  <div class="main">
   <aside class="pn left">
    <div class="steph"><i>1</i>Pilih grafis</div>
-   <div class="tabs" id="ltabs"><button data-lt="gfx">Grafis</button><button data-lt="ppl">Pembicara</button><button data-lt="scn">Scene</button></div>
+   <div class="tabs" id="ltabs"><button data-lt="gfx">Grafis</button><button data-lt="ppl">Pembicara</button><button data-lt="scn">Rundown</button></div>
    <div class="body" id="lbody"></div>
   </aside>
 
@@ -569,7 +588,7 @@ body.out .outm .ex{display:none}
 
  <footer class="stat">
   <span class="dot"></span><b style="color:#ddd">Ready</b><i></i><span id="fmtS">1080p60</span><i></i><span><b id="fpsV">60</b> FPS</span><i></i><span>Video <b id="vidV">0</b></span><i></i><span>Sync <b class="ok" id="syncV">OK</b></span><i></i><span id="pgmS">PGM: kosong</span>
-  <span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>U</kbd> Update · <kbd>Esc</kbd> Clear · <kbd>J</kbd> Jam · <kbd>B</kbd> Bump · <kbd>N</kbd> Pembicara berikut</span>
+  <span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>U</kbd> Update · <kbd>Esc</kbd> Clear · <kbd>J</kbd> Jam · <kbd>B</kbd> Bump · <kbd>N</kbd> Pembicara berikut · <kbd>F</kbd> Next cue · <button class="kb" data-act="help" style="color:var(--gold2);text-decoration:underline">semua pintasan (?)</button></span>
  </footer>
 </div>
 
@@ -606,6 +625,8 @@ const TPL=[
  {id:'full-thanks',name:'Full Screen Title',cat:'full',slot:'full',def:{x:0,y:0,align:'left'}},
  {id:'ticker',name:'News Ticker',cat:'ticker',slot:'ticker',def:{x:0,y:1010,align:'left'}},
  {id:'bug',name:'Logo Bug Live',cat:'bug',slot:'bug',def:{x:1830,y:56,align:'right'}},
+ {id:'countdown',name:'Countdown',cat:'info',slot:'cd',def:{x:960,y:760,align:'center'}},
+ {id:'clock-tod',name:'Jam Digital',cat:'info',slot:'tod',def:{x:1824,y:150,align:'right'}},
  {id:'sp-poss',name:'Penguasaan Bola',cat:'sport',slot:'stat',...FX,anim:'slide-up'},
  {id:'sp-lineup',name:'Lineup Tim',cat:'sport',slot:'panel',...FX,anim:'slide-left'},
  {id:'sp-card',name:'Kartu Pemain',cat:'sport',slot:'card',...FX,anim:'slide-right'},
@@ -628,8 +649,8 @@ const TPL=[
 ];
 const T=Object.fromEntries(TPL.map(t=>[t.id,t]));
 const CATS=[['all','All'],['lt','Lower Third'],['score','Scoreboard'],['sport','Sport'],['esports','Esports'],['full','Full Screen'],['ticker','Ticker'],['media','Media'],['bug','Logo']];
-const SLOTS=['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','img','epanel','full','bug'];
-const SLOTN={cam:'Kamera',ar:'AR',video:'Video',ear:'X-Ray',emini:'Minimap',ehud:'HUD',ecam:'Player Cam',etop:'Top Bar',score:'Scoreboard',stat:'Stat',panel:'Lineup',an:'Analitik',card:'Kartu',var:'VAR',ref:'Wasit',ewp:'Win %',lt:'Lower Third',ticker:'Ticker',img:'Gambar',epanel:'Panel Esports',full:'Full Screen',bug:'Logo'};
+const SLOTS=['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','cd','tod','img','epanel','full','bug'];
+const SLOTN={cam:'Kamera',ar:'AR',video:'Video',ear:'X-Ray',emini:'Minimap',ehud:'HUD',ecam:'Player Cam',etop:'Top Bar',score:'Scoreboard',stat:'Stat',panel:'Lineup',an:'Analitik',card:'Kartu',var:'VAR',ref:'Wasit',ewp:'Win %',lt:'Lower Third',ticker:'Ticker',cd:'Countdown',tod:'Jam',img:'Gambar',epanel:'Panel Esports',full:'Full Screen',bug:'Logo'};
 const ACC=['#e2a72e','#f2f2f2','#6b7280','#e5383b','#2f80ed','#16a34a'];
 const ANIMS=[['slide-left','Slide In Left'],['slide-right','Slide In Right'],['slide-up','Slide Up'],['fade','Fade'],['wipe','Wipe'],['zoom','Zoom'],['cut','Cut']];
 const FIELDS={
@@ -657,9 +678,9 @@ const EDATA={
 };
 const DEF={
  tpl:'lt-modern',
- data:{name:'Dio Ifanto',title:'Technical Director',teamA:'GARUDA',teamB:'ELANG',scoreA:0,scoreB:0,clock:'00:00',period:'1H',extra:0,colorA:'#e5383b',colorB:'#2f80ed',logoA:null,logoB:null,headline:'Thank You',sub:'Sampai jumpa di acara berikutnya',label:'Info',text:'Selamat datang di siaran langsung Studio 1. Ikuti terus perkembangan acara malam ini.',speed:22,bugText:'LIVE'},
+ data:{name:'Dio Ifanto',title:'Technical Director',teamA:'GARUDA',teamB:'ELANG',scoreA:0,scoreB:0,clock:'00:00',period:'1H',extra:0,colorA:'#e5383b',colorB:'#2f80ed',logoA:null,logoB:null,headline:'Thank You',sub:'Sampai jumpa di acara berikutnya',label:'Info',text:'Selamat datang di siaran langsung Studio 1. Ikuti terus perkembangan acara malam ini.',speed:22,bugText:'LIVE',cdLabel:'Acara dimulai dalam',cdMin:5,cdMode:'dur',cdAt:'19:30',cdEnd:'LIVE',todLabel:'WIB',todSec:true},
  style:{accent:'#e2a72e',align:'left',x:96,y:850,scale:100,opacity:100,animIn:'slide-left',animOut:'fade',dur:600,autoSec:6},
- logo:null,bg:'checker',bgSrc:'none',bgUp:null,bgDev:'',safe:false,fmt:'1080p60',bankSel:null,obs:false,open:{score:1,layers:1,vid:1,cam:1,bump:1},
+ logo:null,cueId:null,midi:{},feed:{url:'',sec:5},bg:'checker',bgSrc:'none',bgUp:null,bgDev:'',safe:false,fmt:'1080p60',bankSel:null,obs:false,open:{score:1,layers:1,vid:1,cam:1,bump:1},
  bank:[['Dio Ifanto','Technical Director'],['Ratna Prameswari','Moderator'],['Budi Santoso','Narasumber'],['Andi Wijaya','Direktur Utama'],['Siti Nurhaliza','Host'],['Rudi Hartono','Narasumber'],['Maya Lestari','Komisaris'],['Fajar Nugroho','Kepala Divisi Produksi'],['Indah Permata','Co-Host'],['Hendra Saputra','Wakil Direktur'],['Lina Kusuma','Narasumber'],['Agus Salim','Pembawa Doa']].map(([name,title])=>({id:uid(),name,title})),
  scenes:null,program:{},
  m:{mode:'umum',auto:true,roster:ROSTER,team:'h',ek:'h',evp:0,svo:0,svi:11,poss:55,stats:{h:{sh:0,on:0,co:0,fo:0,xg:0},a:{sh:0,on:0,co:0,fo:0,xg:0}},anMode:'stat',mom:[],fmt:'4-3-3',fsMode:'formasi',varCat:'Possible Penalty',varDec:'Pengecekan sedang berlangsung',ref:'glt',ar:{wall:0,carpet:0,spot:0,tag:0,safe:0,mini:0},arSpon:'SPONSOR',card:{k:'h',i:9},log:[],scorer:null,
@@ -679,7 +700,8 @@ const KEY='dioverlay.v1';
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const mergeM=(m)=>{const d=clone(DEF.m);if(!m)return d;const r={...d,...m};r.e={...d.e,...(m.e||{})};r.vid={...d.vid,...(m.vid||{}),src:null};r.img={...d.img,...(m.img||{})};r.ar={...d.ar,...(m.ar||{})};r.stinger=null;return r};
-if(!S||!S.data){S=clone(DEF)}else{S={...clone(DEF),...S,data:{...DEF.data,...S.data},style:{...DEF.style,...S.style},m:mergeM(S.m),open:{...DEF.open,...(S.open||{})}}}
+const normS=x=>(!x||!x.data)?clone(DEF):{...clone(DEF),...x,data:{...DEF.data,...x.data},style:{...DEF.style,...x.style},m:mergeM(x.m),open:{...DEF.open,...(x.open||{})},midi:{...(x.midi||{})},feed:{...DEF.feed,...(x.feed||{})}};
+S=normS(S);
 if(!OUT){const p={...S.program};delete p.video;delete p.cam;S.program=p}
 let saveT;
 const save=()=>{if(OUT)return;clearTimeout(saveT);saveT=setTimeout(()=>{const c={...S,m:{...S.m,vid:{...S.m.vid,src:null},stinger:null}};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){try{c.bg='studio';c.m={...c.m,img:{...c.m.img,src:null}};localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}},300)};
@@ -711,6 +733,8 @@ function gfxInner(tpl,d,st){
   case'full-thanks':return`<div class="fsc"><div>${L}<b>${esc(d.headline)}</b><small>${esc(d.sub)}</small></div></div>`;
   case'ticker':return`<div class="tkr" style="--spd:${Math.max(6,+d.speed||22)}s"><div class="lb">${esc(d.label)}</div><div class="vw"><span class="run">${esc(d.text)}</span></div></div>`;
   case'bug':return`<div class="bug">${L}<span>${esc(d.bugText)}</span></div>`;
+  case'countdown':return`<div class="cdw">${d.cdLabel?`<small>${esc(d.cdLabel)}</small>`:''}<b data-cdto="${cdTarget(d)}" data-cdend="${esc(d.cdEnd||'')}">${esc(cdText(d))}</b></div>`;
+  case'clock-tod':return`<div class="tod"><b data-tod="${d.todSec?1:0}">${todText(!!d.todSec)}</b>${d.todLabel?`<small>${esc(d.todLabel)}</small>`:''}</div>`;
  }
  return liveInner(tpl);
 }
@@ -902,7 +926,8 @@ function clearAll(){if(!Object.keys(S.program).length)return;S.program={};render
 function updateLive(){
  const slot=T[S.tpl].slot,L=S.program[slot];
  if(!L||L.tpl!==S.tpl){toast('Template ini sedang tidak tayang');return}
- S.program={...S.program,[slot]:{...L,data:clone(S.data),style:clone(S.style)}};renderProgram();toast('Grafis on air diperbarui tanpa animasi');
+ const nd=clone(S.data);if(S.tpl==='countdown'&&nd.cdMode!=='at')nd.cdTo=(+L.data.cdMin===+nd.cdMin&&L.data.cdTo)?L.data.cdTo:Date.now()+(+nd.cdMin||0)*60000;
+ S.program={...S.program,[slot]:{...L,data:nd,style:clone(S.style)}};renderProgram();toast('Grafis on air diperbarui tanpa animasi');
 }
 function cgDirect(name,title){
  S.data.name=name;S.data.title=title;
@@ -957,12 +982,12 @@ const MODEN={umum:'Umum',sport:'Sepak Bola',esports:'Esports'};
 const TXT=['lt-modern','lt-minimal','strap-bold','strap-elegant'];
 const MED=['media-video','media-img','cam'];
 const GROUPS={
- umum:[['Lower third',TXT],['Judul & info',['full-thanks','ticker','bug']],['Media & kamera',MED]],
- sport:[['Skor',['score-football','sp-poss']],['Pemain',['sp-lineup','sp-card']],['Wasit & VAR',['sp-var','sp-ref']],['Analitik & layar penuh',['sp-an','sp-fs','sp-ar']],['Teks',[...TXT,'full-thanks','ticker','bug']],['Media & kamera',MED]],
- esports:[['Skor',['es-top','score-esports','es-wp']],['Pemain',['es-hud','es-cam','es-dmg']],['Peta & draft',['es-draft','es-mini','es-xray']],['Teks',[...TXT,'full-thanks','ticker','bug']],['Media & kamera',MED]]
+ umum:[['Lower third',TXT],['Judul & info',['full-thanks','ticker','bug','countdown','clock-tod']],['Media & kamera',MED]],
+ sport:[['Skor',['score-football','sp-poss']],['Pemain',['sp-lineup','sp-card']],['Wasit & VAR',['sp-var','sp-ref']],['Analitik & layar penuh',['sp-an','sp-fs','sp-ar']],['Teks',[...TXT,'full-thanks','ticker','bug','countdown','clock-tod']],['Media & kamera',MED]],
+ esports:[['Skor',['es-top','score-esports','es-wp']],['Pemain',['es-hud','es-cam','es-dmg']],['Peta & draft',['es-draft','es-mini','es-xray']],['Teks',[...TXT,'full-thanks','ticker','bug','countdown','clock-tod']],['Media & kamera',MED]]
 };
-const DESC={'lt-modern':'Nama + jabatan','lt-minimal':'Nama + jabatan','strap-bold':'Nama + jabatan','strap-elegant':'Nama + jabatan','score-football':'Skor, jam, babak','score-esports':'Skor sederhana','full-thanks':'Judul layar penuh','ticker':'Teks berjalan','bug':'Logo pojok + badge','sp-poss':'Bar penguasaan bola','sp-lineup':'Susunan pemain','sp-card':'Nomor + nama pemain','sp-var':'Status pengecekan VAR','sp-ref':'Goal-line / offside','sp-an':'Statistik, xG, heatmap','sp-fs':'Formasi, klasemen, jadwal','sp-ar':'Grafis di lapangan','es-top':'Skor, gold, objektif','es-hud':'Status 10 pemain','es-cam':'Kamera pemain kiri/kanan','es-mini':'Kotak minimap','es-wp':'Peluang menang','es-xray':'Garis utility','es-draft':'Pick & ban / veto map','es-dmg':'Ranking damage','media-video':'Klip / iklan','media-img':'Logo sponsor, poster','cam':'Kamera / capture di Program'};
-const MINI={lt:{x:70,y:620,scale:200},'strap-elegant':{x:0,y:620,scale:200},'score-football':{x:60,y:400,scale:190},'score-esports':{x:960,y:330,scale:185,align:'center'},ticker:{y:440},bug:{x:1860,y:380,scale:320,align:'right'}};
+const DESC={'countdown':'Hitung mundur menit / ke jam tertentu','clock-tod':'Jam real-time di layar','lt-modern':'Nama + jabatan','lt-minimal':'Nama + jabatan','strap-bold':'Nama + jabatan','strap-elegant':'Nama + jabatan','score-football':'Skor, jam, babak','score-esports':'Skor sederhana','full-thanks':'Judul layar penuh','ticker':'Teks berjalan','bug':'Logo pojok + badge','sp-poss':'Bar penguasaan bola','sp-lineup':'Susunan pemain','sp-card':'Nomor + nama pemain','sp-var':'Status pengecekan VAR','sp-ref':'Goal-line / offside','sp-an':'Statistik, xG, heatmap','sp-fs':'Formasi, klasemen, jadwal','sp-ar':'Grafis di lapangan','es-top':'Skor, gold, objektif','es-hud':'Status 10 pemain','es-cam':'Kamera pemain kiri/kanan','es-mini':'Kotak minimap','es-wp':'Peluang menang','es-xray':'Garis utility','es-draft':'Pick & ban / veto map','es-dmg':'Ranking damage','media-video':'Klip / iklan','media-img':'Logo sponsor, poster','cam':'Kamera / capture di Program'};
+const MINI={countdown:{x:960,y:330,scale:210,align:'center'},'clock-tod':{x:1880,y:390,scale:330,align:'right'},lt:{x:70,y:620,scale:200},'strap-elegant':{x:0,y:620,scale:200},'score-football':{x:60,y:400,scale:190},'score-esports':{x:960,y:330,scale:185,align:'center'},ticker:{y:440},bug:{x:1860,y:380,scale:320,align:'right'}};
 let ltab='gfx',etab='isi',q='',showAll=false,scSel=null,autoLeft=0,libView='';
 
 const secH=(id,title,body)=>`<details class="sec" data-sec="${id}" ${S.open[id]?'open':''}><summary>${title}</summary><div class="sb">${body}</div></details>`;
@@ -988,16 +1013,20 @@ function renderLeft(){
   const onName=S.program.lt&&S.program.lt.data.name;
   h=`<div class="g2" style="margin-bottom:10px">${B('addp','','+ Tambah')}${B('imp','','Impor')}</div>`+S.bank.map(p=>`<div class="pp ${p.id===S.bankSel?'on':''}" data-pid="${p.id}"><span class="av" style="background:${avColor(p.name)}">${esc(ini(p.name))}</span><div class="t"><b>${esc(p.name)}${onName===p.name?'<span class="live-dot">ON AIR</span>':''}</b><small>${esc(p.title)}</small></div><button class="play" data-go="${p.id}" aria-label="Langsung tayangkan ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></button></div>`).join('')+'<p class="sample">Klik nama untuk memuat ke lower third. Tombol ▶ langsung TAKE. Klik 2× untuk edit atau hapus.</p>';
  }else{
-  h=`<div class="sgrid">${S.scenes.map(s=>T[s.tpl]&&modeIds().includes(s.tpl)?`<button class="scard ${scSel===s.id?'on':''}" data-sc-id="${s.id}" title="Klik: muat · Klik 2×: TAKE"><div class="frame">${bgHTML('checker')}<div class="layer">${layerHTML({tpl:s.tpl,data:s.data,style:T[s.tpl].fix?modStyle(s.tpl):s.style},'')}</div></div><span>${esc(s.name)}</span><i class="x" data-sc-del="${s.id}" aria-label="Hapus scene">✕</i></button>`:'').join('')}<button class="addsc" data-act="addsc">+ Simpan grafis di Preview jadi scene</button></div><p class="sample">Scene menyimpan grafis beserta isi dan gayanya. Tombol 1–9 memuat scene.</p>`;
+  const vis=cueList(),pos=vis.findIndex(x=>x.id===S.cueId),nx=nextCue();
+  h=vis.length?`<div class="rdbar"><button class="btn sm gold" data-act="cuenext" title="Take cue berikutnya (F / Page Down)" ${nx?'':'disabled'}>▶ TAKE NEXT</button><div><b>${nx?esc(nx.name):'Akhir rundown'}</b>${pos>=0?'Tayang: '+esc(vis[pos].name):'Belum ada cue yang tayang'}</div></div>`:'';
+  h+=vis.map((s,i)=>`<button class="row cue ${scSel===s.id?'on':''} ${S.cueId===s.id?'cur':''} ${nx&&nx.id===s.id?'nx':''}" data-sc-id="${s.id}" title="Klik: muat ke Preview · Klik 2×: TAKE"><span class="cn">${i+1}</span><div class="th"><div class="frame mini" data-cmini="${s.id}"></div></div><div class="nm">${esc(s.name)}<small>${esc(T[s.tpl].name)}</small></div>${S.cueId===s.id?'<span class="tg">ON</span>':nx&&nx.id===s.id?'<span class="tg">NEXT</span>':''}<span class="cx"><i data-sc-mv="${s.id}:-1" title="Naik">↑</i><i data-sc-mv="${s.id}:1" title="Turun">↓</i><i data-sc-ren="${s.id}" title="Ganti nama">✎</i><i data-sc-del="${s.id}" title="Hapus">✕</i></span></button>`).join('')
+   +`<button class="addsc" data-act="addsc" style="aspect-ratio:auto;padding:14px;width:100%;margin-top:6px">+ Tambah grafis di Preview ke rundown</button><p class="sample">Rundown = urutan grafis acara. Tekan <kbd>F</kbd> untuk menayangkan cue berikutnya, <kbd>1</kbd>–<kbd>9</kbd> memuat cue ke Preview.</p>`;
  }
  keepScroll(el,()=>{el.innerHTML=h});
  el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
+ el.querySelectorAll('[data-cmini]').forEach(f=>{const sc=S.scenes.find(x=>x.id===f.dataset.cmini);if(!sc)return;const t=T[sc.tpl];const st=t.fix?modStyle(sc.tpl):{...sc.style,...t.def,opacity:100,...(MINI[sc.tpl]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:sc.tpl,data:sc.data,style:st},'')}</div>`});
 }
 
 /* ---------- transport (TAKE bar) ---------- */
 function summary(){const t=T[S.tpl],d=S.data;
  if(t.cat==='lt')return[d.name,d.title];if(t.cat==='score')return[`${d.teamA} ${+d.scoreA||0} - ${+d.scoreB||0} ${d.teamB}`,d.period];
- if(t.cat==='full')return t.id==='full-thanks'?[d.headline,d.sub]:[t.name,M().fsMode];if(t.cat==='ticker')return[d.label,d.text];if(t.cat==='bug')return[d.bugText,'Logo + badge'];
+ if(t.cat==='full')return t.id==='full-thanks'?[d.headline,d.sub]:[t.name,M().fsMode];if(t.cat==='ticker')return[d.label,d.text];if(t.cat==='bug')return[d.bugText,'Logo + badge'];if(t.id==='countdown')return[d.cdMode==='at'?'Sampai pukul '+d.cdAt:d.cdMin+' menit',d.cdLabel];if(t.id==='clock-tod')return['Jam '+d.todLabel,'Waktu PC ini'];
  return[t.name,DESC[t.id]||'']}
 function renderTransport(){
  const t=T[S.tpl],live=onAir(S.tpl),[big,sub]=summary();
@@ -1005,7 +1034,8 @@ function renderTransport(){
  <button class="btn gold takeb" data-act="take" title="Kirim Preview ke Program (Space)">▶ TAKE</button>
  <button class="btn" data-act="auto" title="Tayang lalu keluar otomatis (A)">${autoLeft?'Auto '+autoLeft+'s':'Auto '+S.style.autoSec+'s'}</button>
  ${live&&!t.live?'<button class="btn" data-act="update" title="Perbarui isi yang sedang tayang tanpa animasi (U)">⟳ Update</button>':''}
- <button class="btn red" data-act="outsel" ${live?'':'disabled'} title="Keluarkan grafis ini">OUT</button>`;
+ <button class="btn red" data-act="outsel" ${live?'':'disabled'} title="Keluarkan grafis ini">OUT</button>
+ ${cueList().length?`<button class="btn" data-act="cuenext" ${nextCue()?'':'disabled'} title="Take cue berikutnya di rundown (F)">⏭ Next</button>`:''}`;
 }
 
 /* ---------- 3. live console ---------- */
@@ -1057,6 +1087,8 @@ function isiHTML(id){
   case'full-thanks':return IN('data.headline','Judul',d.headline)+IN('data.sub','Subjudul',d.sub);
   case'ticker':return`${IN('data.label','Label',d.label)}<label>Teks berjalan</label><textarea data-bind="data.text" rows="4">${esc(d.text)}</textarea><label>Kecepatan (detik per putaran)</label><div class="range"><input type="range" min="6" max="60" data-bind="data.speed" data-num="1" value="${+d.speed||22}"><output>${+d.speed||22}s</output></div>`;
   case'bug':return IN('data.bugText','Teks badge',d.bugText)+'<p class="note">Logo diatur di tab Tampilan.</p>';
+  case'countdown':return IN('data.cdLabel','Label di atas angka',d.cdLabel)+SEL('data.cdMode','Jenis',[['dur','Durasi (mulai saat TAKE)'],['at','Sampai jam tertentu']],d.cdMode)+(d.cdMode==='at'?`<div><label>Sampai pukul</label><input type="time" data-bind="data.cdAt" value="${esc(d.cdAt)}"></div>`:`<div><label>Durasi (menit)</label><input type="number" min="0" step="0.5" data-bind="data.cdMin" data-num="1" value="${+d.cdMin||0}"></div>`)+IN('data.cdEnd','Teks saat waktu habis',d.cdEnd)+'<p class="note">Hitungan berjalan di output, juga di NDI dan DeckLink. TAKE ulang untuk memulai dari awal.</p>';
+  case'clock-tod':return IN('data.todLabel','Label (zona waktu / kota)',d.todLabel)+`<label class="ck" style="margin-top:12px"><input type="checkbox" data-bind="data.todSec" ${d.todSec?'checked':''}>Tampilkan detik</label><p class="note">Mengikuti jam PC yang menjalankan output.</p>`;
   case'score-football':case'score-esports':return`<label>Skor</label><div class="g2">${['A','B'].map(x=>`<div class="score"><button data-sc="score${x}:-1" aria-label="Kurangi">−</button><input data-bind="data.score${x}" data-num="1" inputmode="numeric" value="${+d['score'+x]||0}" aria-label="Skor ${x}"><button data-sc="score${x}:1" aria-label="Tambah">+</button></div>`).join('')}</div>
    ${id==='score-football'?`<div class="g2">${IN('data.clock','Waktu (mm:ss)',d.clock)}${SEL('data.period','Babak',['1H','2H','HT','ET','PEN','FT'],d.period)}</div>`:IN('data.period','Keterangan di bawah skor',d.period)}
    <p class="note">Skor dan jam juga ada di Kontrol live di bawah monitor, dan langsung berubah di Program.</p>${teamBlock()}`;
@@ -1129,13 +1161,15 @@ function renderAll(){renderUI();renderPreview();$('#brandLogo').innerHTML=mark('
 function soft(){renderPreview();renderTransport();save()}
 
 /* ---------- selection & take ---------- */
-function setTpl(id){if(!T[id])return;if(S.tpl!==id){S.tpl=id;if(!T[id].fix)Object.assign(S.style,T[id].def)}renderAll()}
+function setTpl(id){if(!T[id])return;scSel=null;if(S.tpl!==id){S.tpl=id;if(!T[id].fix)Object.assign(S.style,T[id].def)}renderAll()}
 function selectPerson(id){const p=S.bank.find(b=>b.id===id);if(!p)return;S.bankSel=id;S.data.name=p.name;S.data.title=p.title;if(T[S.tpl].cat!=='lt'){S.tpl='lt-modern';Object.assign(S.style,T['lt-modern'].def)}renderAll()}
 function stepPerson(dir){const i=S.bank.findIndex(b=>b.id===S.bankSel);const n=S.bank[(i+dir+S.bank.length)%S.bank.length];if(n)selectPerson(n.id);return n}
 function nextPerson(){const n=stepPerson(1);if(n)toast('Berikutnya: '+n.name)}
 function take(auto){
  const id=S.tpl,t=T[id],slot=t.slot;
  const L={key:uid(),tpl:id,data:clone(S.data),style:t.fix?modStyle(id):clone(S.style)};
+ if(id==='countdown'&&L.data.cdMode!=='at')L.data.cdTo=Date.now()+(+L.data.cdMin||0)*60000;
+ if(scSel){const sc=S.scenes.find(x=>x.id===scSel);if(sc&&sc.tpl===id){S.cueId=scSel;if(ltab==='scn')setTimeout(renderLeft)}}
  S.program={...S.program,[slot]:L};
  clearTimeout(autoT);clearInterval(autoTick);autoLeft=0;
  if(auto){autoLeft=S.style.autoSec;autoTick=setInterval(()=>{autoLeft--;if(autoLeft<=0){autoLeft=0;clearInterval(autoTick)}renderTransport()},1000);autoT=setTimeout(()=>{if(S.program[slot]&&S.program[slot].key===L.key)clearSlot(slot)},S.style.autoSec*1000)}
@@ -1183,9 +1217,20 @@ function openDr(v){
   </div>${S.bgSrc!=='none'?B('bgnone','','Kosongkan latar','xs'):''}<p class="note">${esc(bgMsg)}</p>
   <label class="ck" style="margin-top:12px"><input type="checkbox" id="safeT" ${S.safe?'checked':''}>Tampilkan garis safe area di monitor</label>
   <h3>Flashbump &amp; stinger</h3><p>Tombol flashbump menyesuaikan mode: Sepak Bola dan Esports punya teksnya sendiri, mode Umum tanpa flashbump.</p><label class="drop" style="margin-top:8px">${S.m.stinger?'✓ Stinger video terpasang · ganti':'+ Video stinger transparan (opsional, WebM / MP4)'}<input type="file" accept="video/*" data-file="stinger"></label>${S.m.stinger?B('stclr','','Hapus stinger','red full'):''}
-  <h3>Pintasan keyboard</h3><p><kbd>Space</kbd> TAKE · <kbd>A</kbd> Auto · <kbd>U</kbd> Update · <kbd>Esc</kbd> keluarkan semua · <kbd>J</kbd> jam · <kbd>B</kbd> bump · <kbd>N</kbd> pembicara berikutnya · <kbd>K</kbd> kill (Esports) · <kbd>1</kbd>–<kbd>9</kbd> scene</p>
-  <h3>API (Stream Deck / skrip)</h3><p><code>dioverlayTrigger('TAKE')</code>, <code>'CLEAR'</code>, <code>'GOAL'</code>, <code>'KILL'</code> dengan <code>{team:'a'}</code>, <code>'REPLAY'</code>, <code>'SAVAGE'</code>, <code>'MODE_SPORT'</code>, <code>'MODE_ESPORTS'</code>.</p>
-  <h3>Data</h3><p>Pembicara, scene, roster dan pengaturan disimpan di browser ini.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
+  <h3>Proyek</h3><p>Simpan semua pembicara, rundown, roster, logo, gaya dan pemetaan kontrol ke satu file. Buka di PC lain atau untuk acara berikutnya.</p>
+  <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
+  <h3>Data live · Google Sheets / CSV / JSON</h3><p>Isi grafis diperbarui otomatis dari spreadsheet atau API: nama, jabatan, skor, judul, ticker. Grafis yang sedang tayang ikut berubah tanpa animasi ulang.</p>
+  <label>Alamat data</label><input id="feedUrl" value="${esc(S.feed.url)}" placeholder="https://docs.google.com/spreadsheets/d/…">
+  <div class="g2" style="margin-top:8px"><div><label style="margin-top:0">Ambil tiap (detik)</label><input id="feedSec" type="number" min="1" value="${+S.feed.sec||5}"></div><div style="align-self:end">${feedT?B('feedstop','','■ Hentikan','red full'):B('feedgo','','▶ Mulai','gold full')}</div></div>
+  <p class="note" id="feedNote">${esc(feedMsg)||'Google Sheets: Bagikan › siapa saja yang memiliki link dapat melihat, lalu tempel link-nya. Kolom: <b>name, title, teamA, teamB, scoreA, scoreB, clock, period, headline, sub, label, text, bugText, cdLabel, cdMin</b> (bisa juga nama, jabatan, tim_a, skor_a, judul …). Format baris: judul kolom di baris 1 dan data di baris 2, atau dua kolom kunci ; nilai.'}</p>
+  <h3>Kontrol jarak jauh</h3>
+  ${DESK&&deskInfo?`<p>Stream Deck (Bitfocus Companion), tablet, atau skrip di jaringan yang sama bisa mengendalikan Dioverlay lewat HTTP:</p>${(deskInfo.lanUrls.length?deskInfo.lanUrls:[deskInfo.localUrl]).slice(0,1).map(u=>{const api=u.replace('/#output','/api/');return`<div class="code"><span>${esc(api)}take</span><button class="btn sm" data-copy="${esc(api)}take">Salin</button></div><p class="note">Ganti <b>take</b> dengan: auto, next, prev, out, clear, update, bump, goal_a, goal_b, clock, person_next, scene?n=3, cue?n=3, mode_sport, mode_esports, mode_umum, atau <b>set?name=Budi&amp;title=Host</b> / <b>set?scoreA=2</b>. Di Companion pakai modul Generic HTTP (GET).</p>`}).join('')}`:DESK?'<p class="note">Buka panel Output sekali untuk melihat alamat API.</p>':'<p>API HTTP untuk Stream Deck / Companion tersedia di aplikasi desktop. Di browser, pakai controller MIDI atau shortcut keyboard (Stream Deck bisa mengirim tombol keyboard).</p>'}
+  <label>Controller MIDI (Korg nanoKONTROL, Akai APC, Launchpad, Stream Deck via MIDI)</label>
+  ${midiAcc?MIDI_ACTS.map(([k,n])=>`<div class="mrow"><span>${esc(n)}</span><code>${S.midi[k]?esc(midiName(S.midi[k])):'—'}</code>${B('midilearn',k,midiLearn===k?'Menunggu…':'Learn',midiLearn===k?'xs gold':'xs')}${S.midi[k]?B('midiclr',k,'✕','xs'):''}</div>`).join(''):B('midion','','Aktifkan MIDI','full')}
+  <p class="note">${esc(midiMsg)}</p>
+  <h3>Pintasan keyboard</h3><p>${B('help','','Lihat semua pintasan (?)','xs')}</p>
+  <h3>Data browser</h3><p>Semua juga tersimpan otomatis di browser ini.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
+  if(DESK&&!deskInfo)window.dioverlayDesktop.info().then(i=>{deskInfo=i;if($('#drT').textContent==='Pengaturan')openDr('settings')}).catch(()=>{});
  }
 }
 /* ---------- desktop app: device outputs ---------- */
@@ -1305,11 +1350,19 @@ const ACT={
  nexttake:()=>{stepPerson(1);take(false)},
  addp:()=>editPerson(null),
  imp:()=>importPeople(),
- addsc:()=>{const n=S.scenes.length+1;S.scenes.push({id:uid(),name:String(n).padStart(2,'0')+'. '+T[S.tpl].name,tpl:S.tpl,data:clone(S.data),style:clone(S.style)});ltab='scn';renderLeft();save();toast('Scene disimpan')},
+ addsc:()=>{const n=cueList().length+1;S.scenes.push({id:uid(),name:String(n).padStart(2,'0')+'. '+T[S.tpl].name,tpl:S.tpl,data:clone(S.data),style:clone(S.style)});ltab='scn';renderLeft();save();toast('Scene disimpan')},
  replay:()=>{const n=$('#pvwL .g');if(n){const c='in-'+S.style.animIn;n.classList.remove(c);void n.offsetWidth;n.classList.add(c)}},
  bgscan:async()=>{await camAsk();bgMsg=camList.length?camList.length+' perangkat terdeteksi. Pilih salah satu di daftar.':camMsg;openDr('settings')},
  bgweb:()=>bgWebcam(),
- bgnone:()=>{S.bgSrc='none';applyBg();save();openDr('settings')}
+ bgnone:()=>{S.bgSrc='none';applyBg();save();openDr('settings')},
+ cuenext:()=>cueNext(),
+ projsave:()=>saveProject(),
+ help:()=>showHelp(),
+ midion:()=>midiOn(),
+ midilearn:(a)=>{midiLearn=midiLearn===a?null:a;midiMsg=midiLearn?'Tekan tombol / fader di controller MIDI untuk '+a+'…':'';openDr('settings')},
+ midiclr:(a)=>{delete S.midi[a];save();openDr('settings')},
+ feedgo:()=>feedStart(),
+ feedstop:()=>{feedStop();openDr('settings')}
 };
 
 /* ---------- events ---------- */
@@ -1321,6 +1374,8 @@ document.addEventListener('click',e=>{
  if(x=g('[data-row]')){setTpl(x.dataset.row);return}
  if(x=g('[data-go]')){selectPerson(x.dataset.go);take(false);return}
  if(x=g('[data-pid]')){selectPerson(x.dataset.pid);return}
+ if(x=g('[data-sc-mv]')){e.stopPropagation();const[id,d]=x.dataset.scMv.split(':');moveCue(id,+d);return}
+ if(x=g('[data-sc-ren]')){e.stopPropagation();const sc=S.scenes.find(z=>z.id===x.dataset.scRen);if(sc)modal(`<h3>Ganti nama cue</h3><input id="mN" value="${esc(sc.name)}"><div class="acts"><button class="btn" data-m="x">Batal</button><button class="btn gold" data-m="ok">Simpan</button></div>`,()=>{const n=$('#mN').value.trim();if(!n)return false;sc.name=n;renderLeft();save()});return}
  if(x=g('[data-sc-del]')){e.stopPropagation();S.scenes=S.scenes.filter(s=>s.id!==x.dataset.scDel);renderLeft();save();return}
  if(x=g('[data-sc-id]')){loadScene(x.dataset.scId);return}
  if(x=g('[data-logo]')){if(x.dataset.logo==='up')pickFile('logo');else{S.logo=null;renderAll();renderProgram()}return}
@@ -1360,6 +1415,8 @@ document.addEventListener('input',e=>{
  if(t.dataset.s){const k=t.dataset.s;S.style[k]=['x','y','scale','opacity','dur','autoSec'].includes(k)?+t.value:t.value;const o=t.nextElementSibling;if(o&&o.tagName==='OUTPUT')o.textContent=t.value+({scale:'%',opacity:'%',dur:' ms',autoSec:' s'}[k]||'');if(k==='autoSec')renderTransport();soft();return}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='feedUrl'){S.feed.url=e.target.value.trim();save();return}
+ if(e.target.id==='feedSec'){S.feed.sec=Math.max(1,+e.target.value||5);save();if(feedT)feedStart();return}
  const t=e.target;
  if(t.id==='pplSel'){if(t.value)selectPerson(t.value);return}
  if(t.id==='accC'){renderEditor();return}
@@ -1371,13 +1428,19 @@ document.addEventListener('change',e=>{
  if(t.dataset.file){const f=t.files[0];if(!f)return;const k=t.dataset.file;
   if(k==='vid'){if(M().vid.src)try{URL.revokeObjectURL(M().vid.src)}catch(_){}M().vid.src=URL.createObjectURL(f);M().vid.name=f.name;if(onAir('media-video'))putLive('media-video');renderEditor();renderPreview();toast('Video siap. Tekan TAKE untuk menayangkan.')}
   else if(k==='bg'){if(bgVidUrl)try{URL.revokeObjectURL(bgVidUrl)}catch(_){}bgVidUrl=null;S.bgSrc='upload';bgMsg='Latar: '+f.name;if(f.type.startsWith('video')){bgVidUrl=URL.createObjectURL(f);S.bgUp=null;applyBg();openDr('settings');save()}else{if(f.size>4e6)return toast('Foto terlalu besar (maks 4 MB)');const r=new FileReader();r.onload=()=>{S.bgUp=r.result;applyBg();openDr('settings');save()};r.readAsDataURL(f)}}
+  else if(k==='proj'){const r=new FileReader();r.onload=()=>openProject(r.result);r.readAsText(f)}
   else if(k==='stinger'){M().stinger=URL.createObjectURL(f);openDr('settings');renderConsole();toast('Stinger terpasang')}
   else if(k==='img'){if(f.size>6e6)return toast('Gambar terlalu besar (maks 6 MB)');const r=new FileReader();r.onload=()=>{M().img.src=r.result;renderProgram();renderEditor();renderPreview();save()};r.readAsDataURL(f)}
  }
 });
 document.addEventListener('keydown',e=>{
  if(e.target.closest('input:not([type=checkbox]):not([type=range]),textarea,select')||$('#modal').classList.contains('open')){if(e.key==='Escape')$('#modal').classList.remove('open');return}
+ if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();saveProject();return}
+ if((e.ctrlKey||e.metaKey)&&(e.key==='o'||e.key==='O')){e.preventDefault();openProjectPick();return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='?'){showHelp();return}
+ if(e.key==='f'||e.key==='F'||e.key==='PageDown'){e.preventDefault();cueNext();return}
+ if(e.key==='PageUp'){e.preventDefault();cueStep(-1);return}
  if(e.key==='Escape'){if($('#outm').classList.contains('open')){closeOut();return}if($('#dr').classList.contains('open')){closeDr();return}clearAll();return}
  if(e.key===' '||e.key==='Enter'){if(e.target.closest('button,summary,[data-pid]'))return;e.preventDefault();take(false)}
  else if(e.key==='a'||e.key==='A')take(true);
@@ -1386,7 +1449,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='j'||e.key==='J')toggleClock();
  else if(e.key==='b'||e.key==='B')bump();
  else if((e.key==='k'||e.key==='K')&&M().mode==='esports')killEvent(Math.random()>.45?'h':'a');
- else if(/^[1-9]$/.test(e.key)&&S.scenes[e.key-1])loadScene(S.scenes[e.key-1].id);
+ else if(/^[1-9]$/.test(e.key)){const c=cueList()[e.key-1];if(c)loadScene(c.id)}
 });
 
 /* file pick (logos, backdrop) */
@@ -1420,13 +1483,113 @@ let frames=0,last=performance.now();
 function perf(now){frames++;if(now-last>=1000){$('#fpsV').textContent=Math.round(frames*1000/(now-last));$('#vidV').textContent=[...document.querySelectorAll('video')].filter(v=>!v.paused).length;frames=0;last=now}requestAnimationFrame(perf)}
 
 /* API hook for Stream Deck, OCR scripts etc. */
-window.dioverlayTrigger=(action,payload={})=>{const a=String(action||'').toUpperCase();
- if(['MANIAC','SAVAGE','WIPEOUT','REPLAY'].includes(a))bump(a+'!');
- else if(a==='GOAL')goal(payload.team==='a'?'a':'h',1);
- else if(a==='KILL')killEvent(payload.team==='a'?'a':'h');
- else if(a==='MODE_ESPORTS')setMode('esports');else if(a==='MODE_SPORT')setMode('sport');else if(a==='MODE_UMUM')setMode('umum');
- else if(a==='TAKE')take(false);else if(a==='CLEAR')clearAll();
+
+
+/* ---------- rundown (cue list) ---------- */
+const cueList=()=>S.scenes.filter(s=>T[s.tpl]&&modeIds().includes(s.tpl));
+function nextCue(){const v=cueList(),i=v.findIndex(x=>x.id===S.cueId);return i<0?v[0]:v[i+1]}
+function cueGo(c,doTake){if(!c)return;loadScene(c.id);if(doTake)take(false);if(ltab==='scn')renderLeft()}
+function cueNext(){const c=nextCue();if(!c){toast(cueList().length?'Rundown sudah di cue terakhir':'Rundown kosong. Simpan grafis ke rundown dulu.');return}cueGo(c,true)}
+function cueStep(d){const v=cueList();if(!v.length)return;const i=v.findIndex(x=>x.id===(scSel||S.cueId));cueGo(v[Math.max(0,Math.min(v.length-1,(i<0?0:i+d)))],false)}
+function moveCue(id,d){const v=cueList(),i=v.findIndex(x=>x.id===id),o=v[i+d];if(i<0||!o)return;const a=S.scenes.indexOf(v[i]),b=S.scenes.indexOf(o);[S.scenes[a],S.scenes[b]]=[S.scenes[b],S.scenes[a]];renderLeft();renderTransport();save()}
+
+/* ---------- project file ---------- */
+function saveProject(){
+ const c={app:'dioverlay',version:3,saved:new Date().toISOString(),S:{...S,program:{},m:{...S.m,vid:{...S.m.vid,src:null},stinger:null}}};
+ const blob=new Blob([JSON.stringify(c)],{type:'application/json'}),a=document.createElement('a');
+ const d=new Date(),nm=(S.data.headline&&S.data.headline!=='Thank You'?S.data.headline:'proyek').replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'proyek';
+ a.href=URL.createObjectURL(blob);a.download=`dioverlay-${nm}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Proyek disimpan ke folder Unduhan');
+}
+function openProjectPick(){let i=document.getElementById('projPick');if(!i){i=document.createElement('input');i.type='file';i.id='projPick';i.accept='.json,application/json';i.hidden=true;i.dataset.file='proj';document.body.appendChild(i)}i.value='';i.click()}
+function openProject(txt){
+ let o;try{o=JSON.parse(txt)}catch(e){toast('File proyek tidak bisa dibaca');return}
+ const x=o&&o.app==='dioverlay'?o.S:o;if(!x||!x.data||!x.style){toast('Ini bukan file proyek Dioverlay');return}
+ feedStop();S=normS(x);S.program={};S.cueId=null;scSel=null;closeDr();renderAll();renderProgram();toast('Proyek dibuka');
+}
+
+/* ---------- countdown + clock ---------- */
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+pad(m):pad(m))+':'+pad(x)};
+function cdTarget(d){if(d.cdMode==='at'){const[h,m]=String(d.cdAt||'').split(':').map(Number);if(isNaN(h))return 0;const t=new Date();t.setHours(h,m||0,0,0);return+t}return+d.cdTo||0}
+function cdText(d){const to=cdTarget(d);if(!to)return fmtT((+d.cdMin||0)*60);const r=(to-Date.now())/1000;return r<=0&&d.cdEnd?d.cdEnd:fmtT(r)}
+const todText=sec=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+(sec?':'+pad(d.getSeconds()):'')};
+function tickTimers(){
+ document.querySelectorAll('[data-cdto]').forEach(el=>{const to=+el.dataset.cdto;if(!to)return;const r=(to-Date.now())/1000,t=r<=0&&el.dataset.cdend?el.dataset.cdend:fmtT(r);if(el.textContent!==t)el.textContent=t});
+ document.querySelectorAll('[data-tod]').forEach(el=>{const t=todText(el.dataset.tod==='1');if(el.textContent!==t)el.textContent=t});
+}
+setInterval(tickTimers,250);
+
+/* ---------- shortcut help ---------- */
+function showHelp(){
+ const k=[['Space / Enter','TAKE grafis di Preview'],['A','TAKE lalu keluar otomatis'],['U','Update isi grafis yang tayang'],['Esc','Keluarkan semua grafis'],['F / Page Down','TAKE cue berikutnya di rundown'],['Page Up','Muat cue sebelumnya ke Preview'],['1 – 9','Muat cue rundown ke Preview'],['N','Pembicara berikutnya'],['J','Jam pertandingan start / stop'],['B','Flashbump (Sepak Bola / Esports)'],['K','Kill event (Esports)'],['Ctrl + S','Simpan proyek ke file'],['Ctrl + O','Buka file proyek'],['?','Panduan ini']];
+ modal(`<h3>Pintasan keyboard</h3><div class="kgrid">${k.map(([a,b])=>`<kbd>${esc(a)}</kbd><span>${esc(b)}</span>`).join('')}</div><p class="note">Stream Deck biasa bisa memakai pintasan ini lewat aksi Hotkey.</p><div class="acts"><button class="btn gold" data-m="x">Tutup</button></div>`);
+}
+
+/* ---------- external data (feed + API SET) ---------- */
+const FEEDKEYS=['name','title','teamA','teamB','scoreA','scoreB','clock','period','extra','headline','sub','label','text','speed','bugText','cdLabel','cdMin','cdEnd','todLabel'];
+const NUMKEYS=['scoreA','scoreB','extra','speed','cdMin'];
+const nk=k=>String(k).toLowerCase().replace(/[\s_\-.]/g,'');
+const FEEDMAP=Object.assign(Object.fromEntries(FEEDKEYS.map(k=>[nk(k),k])),{nama:'name',jabatan:'title',judul:'headline',subjudul:'sub',tima:'teamA',timb:'teamB',home:'teamA',away:'teamB',skora:'scoreA',skorb:'scoreB',homescore:'scoreA',awayscore:'scoreB',babak:'period',jam:'clock',waktu:'clock',teks:'text',ticker:'text',badge:'bugText',countdown:'cdMin'});
+function applyData(obj,quiet){
+ const ch={};
+ for(const[k0,v0]of Object.entries(obj||{})){const k=FEEDMAP[nk(k0)];if(!k||v0==null||typeof v0==='object')continue;const v=NUMKEYS.includes(k)?(+v0||0):String(v0).slice(0,2000);if(S.data[k]!==v){S.data[k]=v;ch[k]=v}}
+ if(!Object.keys(ch).length)return 0;
+ const p={...S.program};for(const sl in p){const L=p[sl],t=T[L.tpl];if(!t||t.live||t.fix)continue;if(Object.keys(ch).some(k=>k in L.data))p[sl]={...L,data:{...L.data,...ch}}}
+ S.program=p;renderProgram();renderPreview();renderTransport();renderConsole();
+ if(!document.activeElement||!document.activeElement.closest('#ebody'))renderEditor();
+ save();return Object.keys(ch).length;
+}
+function parseCSV(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','||c===';'||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))R.push(row);row=[]}else f+=c}row.push(f);if(row.some(x=>x!==''))R.push(row);return R}
+function feedParse(txt){
+ txt=String(txt).replace(/^﻿/,'').trim();
+ if(/^[\[{]/.test(txt)){let j=JSON.parse(txt);if(Array.isArray(j))j=j[0]||{};return j}
+ const R=parseCSV(txt);if(!R.length)return{};
+ const hdr=R[0].filter(c=>FEEDMAP[nk(c)]).length;
+ if(hdr>=2||(hdr>=1&&R[0].length>2)){const o={};R[0].forEach((c,i)=>{if(R[1]&&R[1][i]!=null)o[c]=R[1][i]});return o}
+ return Object.fromEntries(R.filter(r=>r.length>=2).map(r=>[r[0].trim(),r[1]]));
+}
+const sheetUrl=u=>{const m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);if(m&&!/\/pub|output=csv|tqx=out:csv|format=csv/.test(u)){const g=(u.match(/[#&?]gid=(\d+)/)||[])[1]||'0';return`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&gid=${g}`}return u};
+let feedT=null,feedMsg='',feedBusy=false;
+async function feedPull(){
+ if(feedBusy)return;feedBusy=true;
+ try{const r=await fetch(sheetUrl(S.feed.url),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const n=applyData(feedParse(await r.text()));const d=new Date();feedMsg=`Tersambung · cek terakhir ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${n?` · ${n} kolom berubah`:''}`}
+ catch(e){feedMsg='Gagal mengambil data: '+(e.message==='Failed to fetch'?'alamat tidak bisa diakses (cek link publik / CORS)':e.message)}
+ feedBusy=false;const fn=document.getElementById('feedNote');if(fn)fn.textContent=feedMsg;
+}
+function feedStart(){const i=$('#feedUrl');if(i)S.feed.url=i.value.trim();const sc=$('#feedSec');if(sc)S.feed.sec=Math.max(1,+sc.value||5);if(!S.feed.url){toast('Isi alamat data dulu');return}feedStop();feedMsg='Menghubungkan…';feedPull().then(()=>{if($('#dr').classList.contains('open')&&$('#drT').textContent==='Pengaturan')openDr('settings')});feedT=setInterval(feedPull,S.feed.sec*1000);save();openDr('settings');toast('Data live aktif')}
+function feedStop(){if(feedT){clearInterval(feedT);feedT=null;feedMsg='Data live dihentikan'}}
+
+/* ---------- MIDI ---------- */
+const MIDI_ACTS=[['TAKE','TAKE'],['AUTO','Auto (keluar otomatis)'],['NEXT','TAKE cue berikutnya'],['UPDATE','Update'],['OUT','OUT grafis terpilih'],['CLEAR','Clear all'],['PERSON_NEXT','Pembicara berikutnya'],['GOAL_A','+1 skor tim A'],['GOAL_B','+1 skor tim B'],['CLOCK','Jam start / stop'],['BUMP','Flashbump']];
+let midiAcc=null,midiLearn=null,midiMsg='';
+const midiName=k=>{const[t,ch,n]=k.split(':');return(+t===0xb0?'CC ':'Note ')+n+' · ch '+(+ch+1)};
+async function midiOn(){
+ if(!navigator.requestMIDIAccess){midiMsg='Browser ini belum mendukung MIDI. Pakai Chrome, Edge, atau aplikasi desktop.';openDr('settings');return}
+ try{midiAcc=await navigator.requestMIDIAccess();const bind=()=>{midiAcc.inputs.forEach(i=>i.onmidimessage=onMidi);midiMsg=midiAcc.inputs.size?midiAcc.inputs.size+' controller MIDI terhubung: '+[...midiAcc.inputs.values()].map(i=>i.name).join(', '):'Belum ada controller MIDI. Colokkan lalu buka lagi panel ini.'};bind();midiAcc.onstatechange=()=>{bind()}}
+ catch(e){midiMsg='Akses MIDI ditolak browser.'}
+ openDr('settings');
+}
+function onMidi(ev){
+ const[s,d1,d2]=ev.data,t=s&0xf0;if(!((t===0x90||t===0xb0)&&d2>0))return;
+ const k=t+':'+(s&15)+':'+d1;
+ if(midiLearn){for(const a in S.midi)if(S.midi[a]===k)delete S.midi[a];S.midi[midiLearn]=k;toast(midiLearn+' → '+midiName(k));midiLearn=null;midiMsg='';save();if($('#dr').classList.contains('open'))openDr('settings');return}
+ const a=Object.keys(S.midi).find(x=>S.midi[x]===k);if(a)dioverlayTrigger(a);
+}
+
+/* ---------- control API: Stream Deck, Companion, MIDI, scripts ---------- */
+const TRIG={
+ TAKE:()=>take(false),AUTO:()=>take(true),UPDATE:()=>updateLive(),OUT:()=>clearSlot(T[S.tpl].slot),CLEAR:()=>clearAll(),
+ NEXT:()=>cueNext(),PREV:()=>cueStep(-1),CUE:p=>cueGo(cueList()[(+p.n||1)-1],false),SCENE:p=>cueGo(cueList()[(+p.n||1)-1],true),
+ PERSON_NEXT:()=>nextPerson(),PERSON_TAKE:()=>{stepPerson(1);take(false)},
+ GOAL:p=>goal(p.team==='a'||p.team==='b'?'a':'h',1),GOAL_A:()=>goal('h',1),GOAL_B:()=>goal('a',1),
+ KILL:p=>{if(M().mode==='esports')killEvent(p.team==='a'||p.team==='b'?'a':'h')},
+ BUMP:p=>bump(p.text),CLOCK:()=>toggleClock(),CLOCK_RESET:()=>ACT.clock('rst'),
+ MODE_UMUM:()=>setMode('umum'),MODE_SPORT:()=>setMode('sport'),MODE_ESPORTS:()=>setMode('esports'),
+ TEMPLATE:p=>{if(p.id&&modeIds().includes(p.id))setTpl(p.id)},
+ SET:p=>applyData(p),SAVE:()=>saveProject()
 };
+['MANIAC','SAVAGE','WIPEOUT','REPLAY'].forEach(k=>TRIG[k]=()=>bump(k+'!'));
+window.dioverlayTrigger=(action,payload={})=>{if(OUT)return false;const f=TRIG[String(action||'').toUpperCase().replace(/[^A-Z_]/g,'')];if(!f)return false;try{f(payload||{})}catch(e){console.warn(e);return false}return true};
+if(DESK&&!OUT&&window.dioverlayDesktop.onCmd)window.dioverlayDesktop.onCmd(m=>dioverlayTrigger(m.action,m.payload));
 
 /* ---------- start ---------- */
 if(OUT){
