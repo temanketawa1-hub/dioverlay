@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk · Dioverlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Inter',system-ui,sans-serif;color:#111;display:grid;place-items:center;padding:24px;overflow:hidden;
+background:radial-gradient(120% 80% at 50% 0%,#e4f3fd 0%,transparent 60%),linear-gradient(180deg,#7fb8e6 0%,#a9d3f2 55%,#d7ecfb 100%)}
+.cloud{position:fixed;background:#fff;border-radius:999px;filter:blur(22px);opacity:.9;pointer-events:none}
+.c1{width:420px;height:120px;top:-30px;right:-60px}
+.c2{width:300px;height:100px;top:18%;left:-80px}
+.c3{width:380px;height:110px;bottom:-20px;left:8%}
+.c4{width:260px;height:90px;bottom:6%;right:4%}
+.card{position:relative;z-index:1;width:min(860px,100%);display:grid;grid-template-columns:1.05fr 1fr;background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(30,70,120,.25);padding:12px}
+.hero{position:relative;border-radius:12px;overflow:hidden;min-height:440px;background:linear-gradient(160deg,#a6d8f7,#5aa7e0 60%,#2f7d4a 100%)}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:22px;bottom:20px;margin:0;font:700 36px/1.02 'Oswald',sans-serif;color:#fff;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.3);letter-spacing:.01em}
+.form{display:flex;flex-direction:column;justify-content:center;padding:28px 36px}
+.logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:18px;font-weight:800;font-size:12px;letter-spacing:.12em}
+.logo svg{width:34px;height:34px}
+h1{font:700 26px/1.1 'Oswald',sans-serif;text-transform:uppercase;text-align:center;margin:0 0 6px;letter-spacing:.02em}
+.sub{text-align:center;font-size:12.5px;color:#555;margin:0 0 20px}
+label{display:block;font-size:12.5px;font-weight:500;margin:12px 0 6px}
+input{width:100%;height:40px;border:1px solid #e3e7ee;border-radius:8px;padding:0 12px;font:inherit;font-size:13px;background:#f7f9fc;outline:none}
+input:focus{border-color:#111;background:#fff}
+.link{font:inherit;font-size:12px;color:#111;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
+.row{display:flex;justify-content:flex-end;margin-top:8px}
+.btn{width:100%;height:42px;border-radius:8px;font:600 14px 'Inter',sans-serif;cursor:pointer;margin-top:18px;border:1px solid #111}
+.btn:disabled{opacity:.5;cursor:default}
+.primary{background:#000;color:#fff}
+.ghost{background:#fff;color:#111;border-color:#dadfe7;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.foot{text-align:center;font-size:12px;color:#444;margin-top:22px}
+.msg{min-height:18px;font-size:12px;text-align:center;margin-top:12px;color:#b42318}
+.msg.ok{color:#067647}
+[hidden]{display:none!important}
+@media(max-width:760px){.card{grid-template-columns:1fr}.hero{min-height:180px}.form{padding:22px 18px}.tag{font-size:26px;left:16px;bottom:14px}}
+</style>
+</head>
+<body>
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+
+<main class="card">
+  <section class="hero" aria-hidden="true">
+    <img src="login-hero.jpg" alt="" onerror="this.remove()">
+    <p class="tag">Siaran.<br>Tajam.<br>Live.</p>
+  </section>
+
+  <section class="form">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3" fill="#e2a72e"/><rect x="6" y="13" width="9" height="2.5" rx="1" fill="#111"/></svg>
+      DIOVERLAY
+    </div>
+    <h1 id="title">Selamat datang kembali</h1>
+    <p class="sub" id="sub">Masukkan email dan password untuk mengakses akun</p>
+
+    <form id="form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Masukkan password" minlength="6" required>
+
+      <div class="row" id="forgotRow"><button class="link" type="button" id="forgot">Lupa password?</button></div>
+
+      <button class="btn primary" id="submit" type="submit">Masuk</button>
+    </form>
+
+    <button class="btn ghost" id="google" type="button">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6C12.3 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.8c-.5-1.4-.8-2.9-.8-4.8s.3-3.4.8-4.8l-7.8-6C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.7-4-13.6-9.8l-7.8 6C6.5 42.6 14.6 48 24 48z"/></svg>
+      Masuk dengan Google
+    </button>
+
+    <p class="foot" id="sw1">Belum punya akun? <button class="link" type="button" data-go="signup">Daftar</button></p>
+    <p class="foot" id="sw2" hidden>Sudah punya akun? <button class="link" type="button" data-go="login">Masuk</button></p>
+
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Ganti dengan nilai dari Supabase: Project Settings → API
+const SUPABASE_URL = 'https://ynzziybgfmqupyzdaygh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_lwxNI3o60kh_5yC4xgH_Uw_sV71rwx_';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let mode = 'login';
+const $ = s => document.querySelector(s);
+
+function msg(text, ok){ const m=$('#msg'); m.textContent=text||''; m.className='msg'+(ok?' ok':''); }
+
+function translate(text){
+  const map = {
+    'Invalid login credentials': 'Email atau password salah.',
+    'User already registered': 'Email ini sudah terdaftar. Silakan masuk.',
+    'Password should be at least 6 characters.': 'Password minimal 6 karakter.',
+    'Email not confirmed': 'Email belum dikonfirmasi. Cek kotak masuk kamu.'
+  };
+  return map[text] || text;
+}
+
+function setMode(m){
+  mode = m;
+  const login = m === 'login';
+  $('#title').textContent = login ? 'Selamat datang kembali' : 'Buat akun baru';
+  $('#sub').textContent = login ? 'Masukkan email dan password untuk mengakses akun' : 'Daftar untuk mulai membuat grafis siaran';
+  $('#submit').textContent = login ? 'Masuk' : 'Daftar';
+  $('#pw').autocomplete = login ? 'current-password' : 'new-password';
+  $('#forgotRow').hidden = !login;
+  $('#sw1').hidden = !login;
+  $('#sw2').hidden = login;
+  msg('');
+}
+
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) setMode(go.dataset.go);
+});
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#email').value.trim();
+  const password = $('#pw').value;
+  if (!email || !password) { msg('Isi email dan password dulu.'); return; }
+
+  msg('');
+  $('#submit').disabled = true;
+  try {
+    if (mode === 'login') {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      location.replace('/');
+    } else {
+      const { data, error } = await sb.auth.signUp({
+        email, password,
+        options: { emailRedirectTo: location.origin + '/' }
+      });
+      if (error) throw error;
+      if (data.session) location.replace('/');
+      else msg('Cek email kamu untuk konfirmasi akun.', true);
+    }
+  } catch (err) {
+    msg(translate(err.message));
+  } finally {
+    $('#submit').disabled = false;
+  }
+});
+
+$('#forgot').addEventListener('click', async () => {
+  const email = $('#email').value.trim();
+  if (!email) { msg('Isi email kamu dulu, lalu klik Lupa password.'); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' });
+  msg(error ? translate(error.message) : 'Link reset password sudah dikirim ke email kamu.', !error);
+});
+
+$('#google').addEventListener('click', async () => {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + '/' }
+  });
+  if (error) msg(translate(error.message));
+});
+
+// Sudah login? langsung ke aplikasi
+sb.auth.getSession().then(({ data }) => { if (data.session) location.replace('/'); });
+</script>
+</body>
+</html>

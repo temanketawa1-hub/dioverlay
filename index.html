@@ -7,6 +7,27 @@
 <meta name="claude:search" content="Dioverlay is a live broadcast graphics controller with a dark interface and gold accent, for sport and esports productions. An operator edits lower thirds, scoreboards, tickers, player lineups, VAR, analytics, esports top bars, 5v5 HUDs, player cams, draft and damage panels in a Preview monitor and sends them to Program with Take, or fires goals, kills, stingers and flashbumps live. It works like a character generator or vMix/OBS title controller, with a speaker name bank, scenes, camera input and a separate transparent output window.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Ganti dengan nilai yang sama seperti di login.html
+const SUPABASE_URL = 'https://ynzziybgfmqupyzdaygh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_lwxNI3o60kh_5yC4xgH_Uw_sV71rwx_';
+(function(){
+  // Output OBS/vMix (#output) tidak perlu login
+  if (location.hash.startsWith('#output')) return;
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  document.documentElement.classList.add('gating');
+  sb.auth.getSession().then(({ data }) => {
+    if (!data.session) { location.replace('/login'); return; }
+    document.documentElement.classList.remove('gating');
+  });
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('logoutBtn');
+    if (b) b.onclick = async () => { await sb.auth.signOut(); location.replace('/login'); };
+  });
+})();
+</script>
+<style>.gating .app{display:none}</style>
 <style>
 :root{color-scheme:dark;--bg:#0b0b0d;--p1:#141416;--p2:#1b1b1e;--p3:#242428;--ln:#2c2c31;--ink:#f2f2f2;--mut:#9b9ba3;--gold:#e2a72e;--gold2:#f5c451;--red:#e5383b;--green:#34c46a;--gf:'Inter',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -548,6 +569,7 @@ body.out .outm .ex{display:none}
   <div class="sp"></div>
   <button class="tbtn" data-act="drawer" data-a="output"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Output</button>
   <button class="tbtn" data-act="drawer" data-a="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Pengaturan</button>
+  <button class="tbtn" id="logoutBtn" title="Keluar dari akun">Keluar akun</button>
   <div class="clock" id="clock">00:00:00</div>
   <span class="air" id="air">OFF AIR</span>
  </header>
