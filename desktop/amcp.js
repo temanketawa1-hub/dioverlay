@@ -55,12 +55,19 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
   const pending = {}; // layer → { tpl, data } hasil CG ADD, belum tayang sampai PLAY
   const clients = new Set();
 
+  // State terakhir dari controller: { S: {...program...}, tpls: [...daftar template...] }
   const state = () => {
-    try { const s = getState && getState(); return s ? JSON.parse(s).S : null; } catch { return null; }
+    try { const s = getState && getState(); return s ? JSON.parse(s) : null; } catch { return null; }
   };
   const onAir = () => {
     const s = state();
-    return (s && s.program) || {};
+    return (s && s.S && s.S.program) || {};
+  };
+  // Kalau controller belum pernah sync, template tidak bisa dicek; diteruskan saja.
+  const tplKnown = name => {
+    const s = state();
+    if (!s || !Array.isArray(s.tpls)) return true;
+    return s.tpls.some(x => x.toLowerCase() === String(name || '').toLowerCase());
   };
 
   // Layer yang dikenal: 1..SLOTS.length. Kirim perintah ke controller, balas sesuai hasilnya.
@@ -97,6 +104,31 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
       return '202 CLEAR OK\r\n';
     }
 
+    if (cmd === 'MIXER') {
+      // MIXER 1-17 OPACITY 0.5 · MIXER 1-17 FILL x y sx sy (0..1, 1 = 1920×1080) · MIXER 1-17 CLEAR
+      const at = parseLayer(tk[1]);
+      if (!at || at.channel !== 1 || at.layer < 1 || at.layer > SLOTS.length) return '404 MIXER ERROR\r\n';
+      const layer = at.layer;
+      const sub = (tk[2] || '').toUpperCase();
+      if (sub === 'OPACITY') {
+        const v = Number(tk[3]);
+        if (!(v >= 0 && v <= 1)) return '400 MIXER ERROR\r\n';
+        dispatch({ op: 'mixer', layer, opacity: Math.round(v * 100) });
+        return '202 MIXER OPACITY OK\r\n';
+      }
+      if (sub === 'FILL') {
+        const [x, y, sx] = tk.slice(3, 6).map(Number);
+        if (![x, y, sx].every(Number.isFinite)) return '400 MIXER ERROR\r\n';
+        dispatch({ op: 'mixer', layer, fill: { x: Math.round(x * 1920), y: Math.round(y * 1080), scale: Math.round(sx * 100) } });
+        return '202 MIXER FILL OK\r\n';
+      }
+      if (sub === 'CLEAR') {
+        dispatch({ op: 'mixer', layer, clear: true });
+        return '202 MIXER CLEAR OK\r\n';
+      }
+      return '400 MIXER ERROR\r\n';
+    }
+
     if (cmd === 'CG') {
       const at = parseLayer(tk[1]);
       const sub = (tk[2] || '').toUpperCase();
@@ -111,6 +143,7 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
         // CG 1-17 ADD 1 "lt-modern" 1 "<templateData>…</templateData>"
         const tpl = tk[4];
         if (!tpl) return '400 CG ERROR\r\n';
+        if (!tplKnown(tpl)) return '404 CG ERROR\r\n';
         pending[layer] = { tpl, data: dataFrom(5) };
         return '202 CG ADD OK\r\n';
       }
@@ -119,6 +152,7 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
         const named = tk[4] && !/^\d+$/.test(tk[4]) ? tk[4] : null;
         const p = named ? { tpl: named, data: dataFrom(5) } : pending[layer];
         if (!p || !p.tpl) return '404 CG ERROR\r\n';
+        if (!tplKnown(p.tpl)) return '404 CG ERROR\r\n';
         dispatch({ op: 'play', layer, tpl: p.tpl, data: p.data || {} });
         return '202 CG PLAY OK\r\n';
       }

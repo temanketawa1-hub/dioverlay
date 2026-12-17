@@ -929,7 +929,7 @@ let outR=null;
 let bc=null;try{bc=new BroadcastChannel('dioverlay')}catch(e){}
 let outWin=null;
 const DESK=!!window.dioverlayDesktop;let syncT=null,syncQ=null;
-function srvPost(o){if(!DESK)return;const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
+function srvPost(o){if(!DESK)return;if(!o.fx)o.tpls=Object.keys(T);const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
 function post(o){if(OUT)return;srvPost(o);try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
 const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
@@ -1778,6 +1778,13 @@ function amcpRun(p){
  const slot=amcpSlot(p.layer);
  if(!slot){toast('AMCP: layer '+p.layer+' tidak dikenal');return}
  if(op==='stop')return clearSlot(slot);
+ if(op==='mixer'){
+  const L=S.program[slot];if(!L){toast('AMCP: layer '+p.layer+' kosong');return}
+  let st=p.clear?modStyle(L.tpl):{...L.style};
+  if(p.opacity!=null)st.opacity=p.opacity;
+  if(p.fill){st.x=p.fill.x;st.y=p.fill.y;st.scale=p.fill.scale}
+  S.program={...S.program,[slot]:{...L,style:st}};renderProgram();return;
+ }
  if(op==='update'){
   const L=S.program[slot];if(!L){toast('AMCP: layer '+p.layer+' kosong');return}
   S.program={...S.program,[slot]:{...L,data:{...L.data,...(p.data||{})}}};renderProgram();renderTransport();return;
