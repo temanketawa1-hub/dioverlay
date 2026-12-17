@@ -1226,6 +1226,10 @@ function setMode(mode){
  renderProgram();renderAll();toast('Mode '+MODEN[mode]);
 }
 
+/* ---------- project (Dashboard) ---------- */
+function projHtml(){return `  <h3>Proyek</h3><p>Simpan semua pembicara, rundown, roster, logo, gaya dan pemetaan kontrol ke satu file. Buka di PC lain atau untuk acara berikutnya.</p>
+  <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
+`}
 /* ---------- input sources ---------- */
 function inputHtml(){return `<h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
   <div class="srcs">
@@ -1252,6 +1256,9 @@ function openDr(v){
   ${card(6,'Kamera virtual ke Zoom / Meet / Teams','Grafis tampil di rapat online: masukkan Browser Source di atas ke OBS bersama kamera, lalu klik Start Virtual Camera dan pilih OBS Virtual Camera di Zoom.','')}
   <p class="note">Jalur 1 dan 4 membuka jendela tepat di layar kedua/ketiga (Chrome atau Edge, izinkan akses layar). Klik 2× jendela itu untuk layar penuh. Controller harus tetap terbuka.</p>`;
  if(DESK)renderDesk();
+ }else if(v==='proj'){
+  $('#drT').textContent='Proyek';
+  b.innerHTML=projHtml();
  }else if(v==='input'){
   $('#drT').textContent='Input';
   b.innerHTML=inputHtml();
@@ -1260,9 +1267,7 @@ function openDr(v){
   b.innerHTML=`<h3>Format output</h3><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>
   <label class="ck" style="margin-top:12px"><input type="checkbox" id="safeT" ${S.safe?'checked':''}>Tampilkan garis safe area di monitor</label>
   <h3>Flashbump &amp; stinger</h3><p>Tombol flashbump menyesuaikan mode: Sepak Bola dan Esports punya teksnya sendiri, mode Umum tanpa flashbump.</p><label class="drop" style="margin-top:8px">${S.m.stinger?'✓ Stinger video terpasang · ganti':'+ Video stinger transparan (opsional, WebM / MP4)'}<input type="file" accept="video/*" data-file="stinger"></label>${S.m.stinger?B('stclr','','Hapus stinger','red full'):''}
-  <h3>Proyek</h3><p>Simpan semua pembicara, rundown, roster, logo, gaya dan pemetaan kontrol ke satu file. Buka di PC lain atau untuk acara berikutnya.</p>
-  <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
-  <h3>Data live · Google Sheets / CSV / JSON</h3><p>Isi grafis diperbarui otomatis dari spreadsheet atau API: nama, jabatan, skor, judul, ticker. Grafis yang sedang tayang ikut berubah tanpa animasi ulang.</p>
+  ${projHtml()}  <h3>Data live · Google Sheets / CSV / JSON</h3><p>Isi grafis diperbarui otomatis dari spreadsheet atau API: nama, jabatan, skor, judul, ticker. Grafis yang sedang tayang ikut berubah tanpa animasi ulang.</p>
   <label>Alamat data</label><input id="feedUrl" value="${esc(S.feed.url)}" placeholder="https://docs.google.com/spreadsheets/d/…">
   <div class="g2" style="margin-top:8px"><div><label style="margin-top:0">Ambil tiap (detik)</label><input id="feedSec" type="number" min="1" value="${+S.feed.sec||5}"></div><div style="align-self:end">${feedT?B('feedstop','','■ Hentikan','red full'):B('feedgo','','▶ Mulai','gold full')}</div></div>
   <p class="note" id="feedNote">${esc(feedMsg)||'Google Sheets: Bagikan › siapa saja yang memiliki link dapat melihat, lalu tempel link-nya. Kolom: <b>name, title, teamA, teamB, scoreA, scoreB, clock, period, headline, sub, label, text, bugText, cdLabel, cdMin</b> (bisa juga nama, jabatan, tim_a, skor_a, judul …). Format baris: judul kolom di baris 1 dan data di baris 2, atau dua kolom kunci ; nilai.'}</p>
@@ -1413,7 +1418,7 @@ const ACT={
 document.addEventListener('click',e=>{
  const g=s=>e.target.closest(s);let x;
  if(x=g('[data-act]')){if(x.disabled)return;const f=ACT[x.dataset.act];if(f){f(x.dataset.a,x);return}}
- if(x=g('[data-mod]')){if(x.dataset.mod==='proj')openDr('settings');else{ltab=x.dataset.mod;renderLeft()}return}
+ if(x=g('[data-mod]')){if(x.dataset.mod==='proj')openDr('proj');else{ltab=x.dataset.mod;renderLeft()}return}
  if(x=g('#ltabs button')){ltab=x.dataset.lt;renderLeft();return}
  if(x=g('#etabs button')){etab=x.dataset.et;renderEditor();return}
  if(x=g('[data-row]')){setTpl(x.dataset.row);return}
