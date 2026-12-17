@@ -1,0 +1,180 @@
+// AMCP server (protokol kontrol CasparCG) untuk Dioverlay.
+// Software automation yang sudah pakai CasparCG bisa langsung mengirim perintah ke sini.
+// Layer CasparCG n dipetakan ke slot Dioverlay SLOTS[n-1]; lihat INFO untuk daftarnya.
+const net = require('net');
+
+const VERSION = '2.4.0 Dioverlay';
+const SLOTS = ['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','cd','tod','img','epanel','full','bug'];
+
+// Pecah baris AMCP menjadi token. Token dalam tanda kutip boleh berisi spasi, dan \" dipakai untuk kutip di dalamnya.
+function tokenize(line) {
+  const out = [];
+  let i = 0;
+  while (i < line.length) {
+    while (i < line.length && line[i] === ' ') i++;
+    if (i >= line.length) break;
+    if (line[i] === '"') {
+      let s = '';
+      i++;
+      while (i < line.length && line[i] !== '"') {
+        if (line[i] === '\\' && line[i + 1] === '"') { s += '"'; i += 2; continue; }
+        s += line[i++];
+      }
+      i++;
+      out.push(s);
+    } else {
+      let s = '';
+      while (i < line.length && line[i] !== ' ') s += line[i++];
+      out.push(s);
+    }
+  }
+  return out;
+}
+
+// Data template: JSON {"name":"Budi"} atau XML CasparCG <data id="name" value="Budi"/>.
+function parseData(raw) {
+  if (!raw) return {};
+  const t = raw.trim();
+  if (t.startsWith('{')) { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : {}; } catch { return {}; } }
+  const out = {};
+  const re = /<data\s+id="([^"]+)"\s+value="([^"]*)"\s*\/?>/g;
+  let m;
+  while ((m = re.exec(t))) out[m[1]] = m[2].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return out;
+}
+
+// "1-17" → { channel:1, layer:17 }. Tanpa channel dianggap channel 1.
+function parseLayer(s) {
+  const m = /^(\d+)(?:-(\d+))?$/.exec(String(s || ''));
+  if (!m) return null;
+  if (m[2] === undefined) return { channel: 1, layer: +m[1] };
+  return { channel: +m[1], layer: +m[2] };
+}
+
+function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
+  const pending = {}; // layer → { tpl, data } hasil CG ADD, belum tayang sampai PLAY
+  const clients = new Set();
+
+  const state = () => {
+    try { const s = getState && getState(); return s ? JSON.parse(s).S : null; } catch { return null; }
+  };
+  const onAir = () => {
+    const s = state();
+    return (s && s.program) || {};
+  };
+
+  // Layer yang dikenal: 1..SLOTS.length. Kirim perintah ke controller, balas sesuai hasilnya.
+  function dispatch(payload) {
+    if (!send) return false;
+    return send(payload) !== false;
+  }
+
+  function run(line) {
+    const tk = tokenize(line.trim());
+    if (!tk.length) return null;
+    const cmd = tk[0].toUpperCase();
+
+    if (cmd === 'VERSION') return `201 VERSION OK\r\n${VERSION}\r\n`;
+    if (cmd === 'PING') return '202 PING OK\r\n';
+    if (cmd === 'BYE') return '201 BYE OK\r\n';
+
+    if (cmd === 'INFO') {
+      const ch = tk[1] ? parseLayer(tk[1]) : null;
+      if (tk[1] && (!ch || ch.channel !== 1)) return '404 INFO ERROR\r\n';
+      const prog = onAir();
+      const rows = SLOTS.map((slot, i) => {
+        const L = prog[slot];
+        const t = L ? L.tpl : '';
+        return `1-${i + 1}\t${slot}\t${t}`;
+      });
+      return `201 INFO OK\r\n${rows.join('\r\n')}\r\n`;
+    }
+
+    if (cmd === 'CLEAR') {
+      const ch = tk[1] ? parseLayer(tk[1]) : null;
+      if (tk[1] && (!ch || ch.channel !== 1)) return '404 CLEAR ERROR\r\n';
+      dispatch({ op: 'clearall' });
+      return '202 CLEAR OK\r\n';
+    }
+
+    if (cmd === 'CG') {
+      const at = parseLayer(tk[1]);
+      const sub = (tk[2] || '').toUpperCase();
+      if (!at || at.channel !== 1) return '404 CG ERROR\r\n';
+      const layer = at.layer;
+      if (layer < 1 || layer > SLOTS.length) return '404 CG ERROR\r\n';
+
+      // Data ada di token pertama yang diawali { atau < setelah posisi tertentu.
+      const dataFrom = from => parseData(tk.slice(from).find(x => /^[{<]/.test(x)));
+
+      if (sub === 'ADD') {
+        // CG 1-17 ADD 1 "lt-modern" 1 "<templateData>…</templateData>"
+        const tpl = tk[4];
+        if (!tpl) return '400 CG ERROR\r\n';
+        pending[layer] = { tpl, data: dataFrom(5) };
+        return '202 CG ADD OK\r\n';
+      }
+      if (sub === 'PLAY') {
+        // CG 1-17 PLAY 1 → tayangkan yang sudah di-ADD. CG 1-17 PLAY 1 "lt-modern" "<data>" → langsung.
+        const named = tk[4] && !/^\d+$/.test(tk[4]) ? tk[4] : null;
+        const p = named ? { tpl: named, data: dataFrom(5) } : pending[layer];
+        if (!p || !p.tpl) return '404 CG ERROR\r\n';
+        dispatch({ op: 'play', layer, tpl: p.tpl, data: p.data || {} });
+        return '202 CG PLAY OK\r\n';
+      }
+      if (sub === 'STOP') {
+        dispatch({ op: 'stop', layer });
+        return '202 CG STOP OK\r\n';
+      }
+      if (sub === 'NEXT') {
+        dispatch({ op: 'next', layer });
+        return '202 CG NEXT OK\r\n';
+      }
+      if (sub === 'UPDATE') {
+        dispatch({ op: 'update', layer, data: dataFrom(3) });
+        return '202 CG UPDATE OK\r\n';
+      }
+      if (sub === 'CLEAR') {
+        delete pending[layer];
+        dispatch({ op: 'stop', layer });
+        return '202 CG CLEAR OK\r\n';
+      }
+      if (sub === 'INFO') {
+        const L = onAir()[SLOTS[layer - 1]];
+        if (!L) return '404 CG INFO ERROR\r\n';
+        return `201 CG INFO OK\r\n${L.tpl}\r\n`;
+      }
+      return '400 CG ERROR\r\n';
+    }
+
+    return '400 ERROR\r\n';
+  }
+
+  const srv = net.createServer(sock => {
+    clients.add(sock);
+    sock.setEncoding('utf8');
+    let buf = '';
+    sock.on('data', chunk => {
+      buf += chunk;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).replace(/\r$/, '');
+        buf = buf.slice(i + 1);
+        const reply = run(line);
+        if (reply) sock.write(reply);
+        if (/^\s*BYE\b/i.test(line)) { sock.end(); return; }
+      }
+    });
+    sock.on('close', () => clients.delete(sock));
+    sock.on('error', () => clients.delete(sock));
+  });
+
+  return {
+    run,
+    start: () => new Promise((ok, fail) => { srv.on('error', fail); srv.listen(port, host, () => ok(srv)); }),
+    stop: () => { for (const c of clients) c.destroy(); try { srv.close(); } catch {} },
+    get port() { return port; }
+  };
+}
+
+module.exports = { createAmcp, tokenize, parseData, parseLayer, SLOTS, VERSION };

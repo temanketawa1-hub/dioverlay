@@ -5,8 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const outputs = require('./outputs');
+const { createAmcp } = require('./amcp');
 
 const PORT = Number(process.env.DIOVERLAY_PORT || 7070);
+const AMCP_PORT = Number(process.env.DIOVERLAY_AMCP_PORT || 5250);
 const APP_HTML = path.join(__dirname, 'app', 'index.html');
 let ctrl = null;
 
@@ -87,8 +89,20 @@ ipcMain.handle('dio:start', async (_e, cfg) => outputs.start(cfg, { base: `http:
 ipcMain.handle('dio:stop', async (_e, id) => outputs.stop(id));
 ipcMain.handle('dio:open', async (_e, url) => { if (/^https?:\/\//.test(url)) await shell.openExternal(url); });
 
+/* ---- AMCP (protokol CasparCG): perintah diteruskan ke controller, INFO dibaca dari state terakhir ---- */
+const amcp = createAmcp({
+  port: AMCP_PORT,
+  getState: () => lastState,
+  send: payload => {
+    if (!ctrl || ctrl.isDestroyed()) return false;
+    ctrl.webContents.send('dio:cmd', { action: 'amcp', payload });
+    return true;
+  }
+});
+
 app.whenReady().then(async () => {
   try { await startServer(); } catch (e) { console.error('Server gagal', e); }
+  try { await amcp.start(); console.log('AMCP aktif di port', AMCP_PORT); } catch (e) { console.error('AMCP gagal', e.message); }
   ctrl = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700, backgroundColor: '#0b0b0d', title: 'Dioverlay',
     autoHideMenuBar: true,

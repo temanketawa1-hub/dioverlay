@@ -26,7 +26,7 @@
   "build": {
     "appId": "id.dioverlay.desktop",
     "productName": "Dioverlay",
-    "files": ["main.js", "preload.js", "outputs.js", "app/**", "package.json"],
+    "files": ["main.js", "preload.js", "outputs.js", "amcp.js", "app/**", "package.json"],
     "asarUnpack": ["node_modules/grandi/**", "node_modules/@grandi/**", "node_modules/macadam/**"],
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },

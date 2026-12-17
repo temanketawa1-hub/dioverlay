@@ -1768,7 +1768,30 @@ function onMidi(ev){
 }
 
 /* ---------- control API: Stream Deck, Companion, MIDI, scripts ---------- */
+/* ---------- AMCP (protokol CasparCG) dari server AMCP di aplikasi desktop ---------- */
+const amcpSlot=n=>SLOTS[(+n)-1];
+function amcpTpl(name){const k=Object.keys(T).find(x=>x.toLowerCase()===String(name||'').toLowerCase());return k||null}
+function amcpRun(p){
+ const op=p.op;
+ if(op==='clearall')return clearAll();
+ if(op==='next')return cueNext();
+ const slot=amcpSlot(p.layer);
+ if(!slot){toast('AMCP: layer '+p.layer+' tidak dikenal');return}
+ if(op==='stop')return clearSlot(slot);
+ if(op==='update'){
+  const L=S.program[slot];if(!L){toast('AMCP: layer '+p.layer+' kosong');return}
+  S.program={...S.program,[slot]:{...L,data:{...L.data,...(p.data||{})}}};renderProgram();renderTransport();return;
+ }
+ if(op==='play'){
+  const id=amcpTpl(p.tpl);if(!id){toast('AMCP: template "'+p.tpl+'" tidak ada');return}
+  const t=T[id];
+  const L={key:uid(),tpl:id,data:{...clone(S.data),...(p.data||{})},style:t.fix?modStyle(id):clone(S.style)};
+  if(id==='countdown'&&L.data.cdMode!=='at')L.data.cdTo=Date.now()+(+L.data.cdMin||0)*60000;
+  S.program={...S.program,[t.slot]:L};renderProgram();renderTransport();toast(t.name+' tayang (AMCP)');return;
+ }
+}
 const TRIG={
+ AMCP:p=>amcpRun(p),
  TAKE:()=>take(false),AUTO:()=>take(true),UPDATE:()=>updateLive(),OUT:()=>clearSlot(T[S.tpl].slot),CLEAR:()=>clearAll(),
  NEXT:()=>cueNext(),PREV:()=>cueStep(-1),CUE:p=>cueGo(cueList()[(+p.n||1)-1],false),SCENE:p=>cueGo(cueList()[(+p.n||1)-1],true),
  PERSON_NEXT:()=>nextPerson(),PERSON_TAKE:()=>{stepPerson(1);take(false)},
