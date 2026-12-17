@@ -565,6 +565,12 @@ body.out .outm .ex{display:none}
    <button data-act="mode" data-a="sport" title="Scoreboard, lineup, kartu, VAR, statistik">Sepak Bola</button>
    <button data-act="mode" data-a="esports" title="Top bar, HUD 5v5, player cam, draft, kill feed">Esports</button>
   </div>
+  <div class="mode" id="modNav" aria-label="Modul">
+   <button data-mod="gfx" title="Pustaka dan template grafis">Grafis</button>
+   <button data-mod="ppl" title="Database pembicara dan pejabat">Data</button>
+   <button data-mod="scn" title="Rundown dan scene">Rundown</button>
+   <button data-mod="proj" title="Proyek, latar, dan pengaturan">Proyek</button>
+  </div>
   <div class="sp"></div>
   <button class="tbtn" data-act="drawer" data-a="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="4" height="16" rx="1"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>Input</button>
   <button class="tbtn" data-act="drawer" data-a="output"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Output</button>
@@ -1025,6 +1031,7 @@ const keepScroll=(el,fn)=>{const t=el.scrollTop;fn();el.scrollTop=t};
 function rowHTML(id){const t=T[id];return`<button class="row ${S.tpl===id?'on':''} ${onAir(id)?'live':''}" data-row="${id}" title="Klik: pilih · Klik 2×: langsung TAKE"><div class="th"><div class="frame mini" data-mini="${id}"></div></div><div class="nm">${esc(t.name)}<small>${esc(DESC[id]||'')}</small></div><span class="la">ON AIR</span></button>`}
 function renderLeft(){
  document.querySelectorAll('#ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===ltab));
+ document.querySelectorAll('[data-mod]').forEach(b=>b.classList.toggle('on',b.dataset.mod===ltab));
  const el=$('#lbody');let h='';
  if(ltab==='gfx'){
   h=`<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tq" placeholder="Cari grafis..." value="${esc(q)}" aria-label="Cari grafis"></div>`;
@@ -1397,6 +1404,7 @@ const ACT={
 document.addEventListener('click',e=>{
  const g=s=>e.target.closest(s);let x;
  if(x=g('[data-act]')){if(x.disabled)return;const f=ACT[x.dataset.act];if(f){f(x.dataset.a,x);return}}
+ if(x=g('[data-mod]')){if(x.dataset.mod==='proj')openDr('settings');else{ltab=x.dataset.mod;renderLeft()}return}
  if(x=g('#ltabs button')){ltab=x.dataset.lt;renderLeft();return}
  if(x=g('#etabs button')){etab=x.dataset.et;renderEditor();return}
  if(x=g('[data-row]')){setTpl(x.dataset.row);return}
