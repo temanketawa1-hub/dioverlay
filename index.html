@@ -567,7 +567,6 @@ body.out .outm .ex{display:none}
    <button data-act="mode" data-a="esports" title="Top bar, HUD 5v5, player cam, draft, kill feed">Esports</button>
   </div>
   <div class="sp"></div>
-  <button class="tbtn" data-act="drawer" data-a="output"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Output</button>
   <button class="tbtn" data-act="drawer" data-a="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Pengaturan</button>
   <button class="tbtn" id="logoutBtn" title="Keluar dari akun">Keluar akun</button>
   <div class="clock" id="clock">00:00:00</div>
@@ -1228,7 +1227,7 @@ function openDr(v){
  if(DESK)renderDesk();
  }else{
   $('#drT').textContent='Pengaturan';
-  b.innerHTML=`<h3>Format output</h3><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>
+  b.innerHTML=`<h3>Jalur output</h3><p>Grafis keluar ke switcher, OBS, vMix, atau layar penuh lewat jalur output.</p><button class="btn sm gold full" data-act="drawer" data-a="output">Buka jalur output</button><h3>Format output</h3><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>
   <h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
   <div class="srcs">
    <div class="src ${S.bgSrc==='capture'?'on':''}"><b>1 · Input kamera / capture card</b><small>Capture card HDMI/SDI, kamera USB, OBS Virtual Camera atau NDI Virtual Input yang terbaca di PC.</small>
