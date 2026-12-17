@@ -1199,7 +1199,7 @@ function monBgHTML(){const k=S.bgSrc;
  return'<div class="bd bd-checker"></div>'}
 let bgVidUrl=null,bgSig='';
 function applyBg(){const sig=S.bgSrc+'|'+(window.DIO_STREAMS.bg&&window.DIO_STREAMS.bg.id)+'|'+bgVidUrl+'|'+(S.bgUp||'').length;if(sig!==bgSig){bgSig=sig;const h=monBgHTML();document.querySelectorAll('.bdh').forEach(e=>{e.innerHTML=h;hydrate(e)})}document.querySelectorAll('.mon .frame,.mons .frame').forEach(f=>f.classList.toggle('showsafe',S.safe));$('#safeBtn').classList.toggle('on',S.safe);document.querySelectorAll('#modeSw [data-act="mode"]').forEach(b=>b.classList.toggle('on',b.dataset.a===M().mode))}
-function renderAll(){renderUI();renderPreview();$('#brandLogo').innerHTML=mark('#aeb6c2');$('#pgmFmt').textContent=S.fmt;$('#fmtS').textContent=S.fmt;applyBg();save()}
+function renderAll(){renderUI();renderPreview();$('#brandLogo').innerHTML=mark('#e2a72e');$('#pgmFmt').textContent=S.fmt;$('#fmtS').textContent=S.fmt;applyBg();save()}
 function soft(){renderPreview();renderTransport();save()}
 
 /* ---------- selection & take ---------- */
