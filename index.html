@@ -622,7 +622,7 @@ body.out .outm .ex{display:none}
  </div>
 
  <footer class="stat">
-  <span class="dot"></span><b id="readyS" style="color:#ddd">Siap</b><i></i><span id="fmtS">1080p60</span><i></i><span><b id="fpsV">60</b> FPS</span><i></i><span>Video <b id="vidV">0</b></span><i></i><span>Sync <b class="ok" id="syncV">OK</b></span><i></i><span id="pgmS">PGM: kosong</span>
+  <span class="dot"></span><b id="readyS" style="color:#ddd">Siap</b><i></i><span id="fmtS">1080p60</span><i></i><span><b id="fpsV">60</b> FPS</span><i></i><span>Video <b id="vidV">0</b></span><i></i><span id="inSig"><span style="color:#6b7280">● Input: belum ada</span></span><i></i><span>Sync <b class="ok" id="syncV">OK</b></span><i></i><span id="pgmS">PGM: kosong</span>
   <span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>U</kbd> Update · <kbd>Esc</kbd> Clear · <kbd>J</kbd> Jam · <kbd>B</kbd> Bump · <kbd>N</kbd> Pembicara berikut · <kbd>F</kbd> Next cue · <button class="kb" data-act="help" style="color:var(--gold2);text-decoration:underline">semua pintasan (?)</button></span>
  </footer>
 </div>
@@ -1242,7 +1242,7 @@ function projHtml(){return `  <h3>Proyek</h3><p>Simpan semua pembicara, rundown,
   <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
 `}
 /* ---------- input sources ---------- */
-function inputHtml(){return `<h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
+function inputHtml(){return `<h3>Status sinyal</h3><div id="sigPanel" class="note">Mengecek input…</div><h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
   <div class="srcs">
    <div class="src ${S.bgSrc==='capture'?'on':''}"><b>1 · Input kamera / capture card</b><small>Capture card HDMI/SDI, kamera USB, OBS Virtual Camera atau NDI Virtual Input yang terbaca di PC.</small>
     ${camList.length?`<select id="bgDev" aria-label="Pilih perangkat"><option value="">Pilih perangkat…</option>${camList.map((c,i)=>`<option value="${esc(c.deviceId)}" ${S.bgDev===c.deviceId?'selected':''}>${esc(c.label||'Perangkat '+(i+1))}</option>`).join('')}</select>`:''}
@@ -1426,7 +1426,7 @@ async function renderDesk(rescan){
  const box=$('#deskBox');if(!box)return;
  if(!deskInfo||rescan){try{deskInfo=await window.dioverlayDesktop.info()}catch(e){box.innerHTML='<p class="note">Gagal membaca perangkat: '+esc(e.message)+'</p>';return}}
  const d=deskInfo.devices,run=deskInfo.running||[];
- const dl=d.decklink.devices.map(x=>`<div class="prow"><span>${esc(x.name)}</span><select data-dk="${x.index}" style="width:auto;padding:4px 6px"><option value="fill">Fill (grafis di atas hitam)</option>${x.internal?'<option value="internal">Internal key (di atas input SDI)</option>':''}${x.external?'<option value="external">Key &amp; Fill (2 SDI)</option>':''}</select>${B('dstart','decklink:'+x.index,'Mulai','xs gold')}</div>`).join('')||`<p class="note">${esc(d.decklink.error||'Tidak ada kartu Blackmagic terdeteksi.')}. Pasang <a href="#" data-ext="https://www.blackmagicdesign.com/support/family/capture-and-playback">Blackmagic Desktop Video</a>, lalu Deteksi ulang.</p>`;
+ const dl=d.decklink.devices.map(x=>`<div class="prow"><span>${esc(x.name)}</span><select data-dk="${x.index}" style="width:auto;padding:4px 6px"><option value="fill">Fill (grafis di atas hitam)</option>${x.internal?'<option value="internal">Internal key (di atas input SDI)</option>':''}${x.external?'<option value="external">Key &amp; Fill (2 SDI)</option>':''}</select>${B('dstart','decklink:'+x.index,'Mulai','xs gold')}</div>`).join('')||`<p class="note">${esc(d.decklink.error||'Tidak ada kartu Blackmagic terdeteksi.')}. Pasang <a href="#" data-ext="https://www.blackmagicdesign.com/support/family/capture-and-playback">Blackmagic Desktop Video</a>, lalu Deteksi ulang.</p>`+(d.decklink.diag&&d.decklink.diag.length?`<p class="note" style="font-size:11px">Diagnosa: ${d.decklink.diag.map(esc).join(' · ')}</p>`:'');
  const ds=d.displays.map(x=>`<div class="prow"><span>${esc(x.label)}</span><select data-ds="${x.id}" style="width:auto;padding:4px 6px"><option value="black">Hitam</option><option value="green">Hijau</option><option value="fill">Fill</option><option value="key">Key</option></select>${B('dstart','display:'+x.id,'Mulai','xs gold')}</div>`).join('');
  box.innerHTML=`<div class="oc" style="border-color:#4b4f57"><div class="on">★</div><div><b>Output perangkat di PC ini</b>  ${run.length?`<label>Sedang berjalan</label>${run.map(r=>`<div class="prow"><span>● ${esc(r.label)}</span>${B('dstop',r.id,'Stop','xs red')}</div>`).join('')}`:''}
   <label>Capture card Blackmagic DeckLink (SDI/HDMI out)</label>${dl}
@@ -1768,6 +1768,54 @@ function onMidi(ev){
 }
 
 /* ---------- control API: Stream Deck, Companion, MIDI, scripts ---------- */
+/* ---------- indikator sinyal input: apakah video benar-benar masuk ---------- */
+const SIGNAME={pgm:'Kamera utama',l:'Kamera kiri',r:'Kamera kanan',bg:'Latar',cam:'Kamera',ecam:'Player cam'};
+const SIGW={};
+const sigCv=document.createElement('canvas');sigCv.width=64;sigCv.height=36;
+const sigCx=sigCv.getContext('2d',{willReadFrequently:true});
+function sigWatch(key,stream){
+ const old=SIGW[key];if(old&&old.stream===stream)return old;
+ if(old)old.stop();
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=stream;v.play().catch(()=>{});
+ const w={stream,v,lastFrame:0,lastTime:-1,status:'none',prev:'none',luma:0,dead:false,stop(){w.dead=true;try{v.srcObject=null}catch(_){}}};
+ const cb=()=>{if(w.dead)return;w.lastFrame=performance.now();v.requestVideoFrameCallback(cb)};
+ if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(cb);
+ SIGW[key]=w;return w;
+}
+function sigTick(){
+ if(OUT)return;
+ const now=performance.now();
+ const streams=window.DIO_STREAMS||{};
+ const keys=Object.keys(streams).filter(k=>streams[k]&&streams[k].getVideoTracks&&streams[k].getVideoTracks().length);
+ for(const k of Object.keys(SIGW))if(!keys.includes(k)){SIGW[k].stop();delete SIGW[k]}
+ for(const k of keys){
+  const w=sigWatch(k,streams[k]);
+  if(!w.v.requestVideoFrameCallback&&w.v.currentTime!==w.lastTime){w.lastTime=w.v.currentTime;w.lastFrame=now}
+  if(now-w.lastFrame>1200){w.status='none'}
+  else{
+   try{
+    sigCx.drawImage(w.v,0,0,64,36);const d=sigCx.getImageData(0,0,64,36).data;let s=0;
+    for(let i=0;i<d.length;i+=4)s+=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+    w.luma=s/(d.length/4);
+   }catch(_){}
+   w.status=w.luma<12?'dark':'signal';
+  }
+  if(w.status==='signal'&&w.prev!=='signal')toast('Sinyal masuk: '+(SIGNAME[k]||k));
+  w.prev=w.status;
+ }
+ const lines=keys.map(k=>{
+  const st=SIGW[k]?SIGW[k].status:'none';
+  const c=st==='signal'?'#4ade80':st==='dark'?'#f59e0b':'#6b7280';
+  const t=st==='signal'?'Sinyal masuk':st==='dark'?'Video hitam':'Tidak ada video';
+  return `<span style="color:${c}">● ${esc(SIGNAME[k]||k)} · ${t}</span>`;
+ });
+ const bar=lines.length?lines.slice(0,3).join('<i></i>'):'<span style="color:#6b7280">● Input: belum ada</span>';
+ const el=document.getElementById('inSig');if(el)el.innerHTML=bar;
+ const sp=document.getElementById('sigPanel');
+ if(sp)sp.innerHTML=lines.length?lines.join('<br>'):'<span class="note">Belum ada input aktif. Pilih kamera atau latar di panel Input.</span>';
+}
+setInterval(sigTick,500);
+
 /* ---------- AMCP (protokol CasparCG) dari server AMCP di aplikasi desktop ---------- */
 const amcpSlot=n=>SLOTS[(+n)-1];
 function amcpTpl(name){const k=Object.keys(T).find(x=>x.toLowerCase()===String(name||'').toLowerCase());return k||null}

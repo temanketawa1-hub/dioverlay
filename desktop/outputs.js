@@ -30,18 +30,31 @@ async function detect(screen) {
   }));
   const g = await grandi();
   const ndi = g ? { available: !!g.isSupportedCPU(), version: g.version() } : { available: false, error: grandiErr };
+  // Deteksi DeckLink dicatat langkah demi langkah supaya penyebab gagal kelihatan di aplikasi.
   const m = macadam();
-  let decklink = { available: false, devices: [], error: macadamErr ? 'Driver/modul DeckLink belum terpasang' : '' };
-  if (m) {
-    try {
-      const info = m.getDeviceInfo() || [];
-      decklink = {
-        available: info.length > 0,
-        devices: info.map((d, i) => ({ index: i, name: d.displayName || d.modelName || 'DeckLink ' + (i + 1), external: !!d.supportsExternalKeying, internal: !!d.supportsInternalKeying })),
-        error: info.length ? '' : 'Tidak ada kartu Blackmagic terdeteksi'
-      };
-    } catch (e) { decklink.error = e.message; }
+  const diag = [];
+  let decklink = { available: false, devices: [], error: '', diag };
+  if (!m) {
+    decklink.error = 'Modul DeckLink (macadam) tidak termuat';
+    diag.push('macadam: ' + (macadamErr || 'tidak terpasang (npm install gagal?)'));
+  } else {
+    diag.push('macadam: termuat, fungsi: ' + Object.keys(m).slice(0, 15).join(', '));
+    if (typeof m.getDeviceInfo !== 'function') {
+      decklink.error = 'Modul macadam tidak punya getDeviceInfo (versi berbeda)';
+    } else {
+      try {
+        const info = m.getDeviceInfo() || [];
+        diag.push('getDeviceInfo: ' + info.length + ' kartu');
+        decklink = {
+          available: info.length > 0,
+          devices: info.map((d, i) => ({ index: i, name: d.displayName || d.modelName || 'DeckLink ' + (i + 1), external: !!d.supportsExternalKeying, internal: !!d.supportsInternalKeying })),
+          error: info.length ? '' : 'Tidak ada kartu Blackmagic terdeteksi',
+          diag
+        };
+      } catch (e) { decklink.error = 'getDeviceInfo gagal: ' + e.message; diag.push(decklink.error); }
+    }
   }
+  diag.push('layar terdeteksi: ' + displays.length);
   return { displays, ndi, decklink };
 }
 
