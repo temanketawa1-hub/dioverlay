@@ -27,6 +27,9 @@ jobs:
       - name: Debug macadam API (log only)
         continue-on-error: true
         run: node -e "const m=require('macadam');console.log('KEYS',Object.keys(m).join(', '));console.log('TYPE getDeviceInfo',typeof m.getDeviceInfo);try{console.log('DEVICES',JSON.stringify(m.getDeviceInfo&&m.getDeviceInfo()))}catch(e){console.log('DEVICES_ERR',e.message)}"
+      - name: Debug macadam types (log only)
+        continue-on-error: true
+        run: node -e "const fs=require('fs'),path=require('path');const d=path.dirname(require.resolve('macadam/package.json'));console.log('DTS_START');console.log(fs.readFileSync(path.join(d,'index.d.ts'),'utf8').slice(0,12000));console.log('DTS_END')"
       - name: Debug macadam files (log only)
         continue-on-error: true
         run: node -e "const fs=require('fs'),path=require('path');const d=path.dirname(require.resolve('macadam/package.json'));console.log('FILES',fs.readdirSync(d).join(', '));const r=['README.md','readme.md'].map(f=>path.join(d,f)).find(f=>fs.existsSync(f));if(r)console.log('README_START',fs.readFileSync(r,'utf8').slice(0,8000));else console.log('NO_README')"
