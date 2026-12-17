@@ -239,6 +239,7 @@ svg{display:block}
 #ltabs{display:none}
 /* area kontrol mengisi sisa tinggi tengah, bukan kosong */
 .center .console{flex:1;min-height:200px}
+.sbar{display:flex;flex-direction:column;gap:7px;padding:12px;margin-bottom:12px;border:1px solid #2c2c31;border-radius:12px;background:linear-gradient(160deg,#1f2126,#17181b)}.sbar b{font-size:13px;letter-spacing:.02em}.sbar small{color:var(--mut);font-size:12px;line-height:1.35;margin-bottom:3px}
 #mcard:has(.rdtable){width:min(980px,94vw)!important;max-width:none!important}
 .rdtable{max-height:52vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;margin-top:8px}.rdtable table{width:100%;border-collapse:collapse;font-size:13px}.rdtable th,.rdtable td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}.rdtable th{color:var(--mut);font-size:12px;position:sticky;top:0;background:var(--p1)}.rdtable input:not([type=checkbox]),.rdtable select{height:30px;padding:4px 6px;font-size:13px}.rdtable input[type=checkbox]{width:16px;height:16px}.tg-warn{color:var(--gold2);font-size:12px}.tg-ok{color:var(--green);font-size:12px}
 .btn.red{background:#3a1517;color:#ffbdbd}
@@ -1056,6 +1057,7 @@ function renderLeft(){
    +`<button class="addsc" data-act="addsc" style="aspect-ratio:auto;padding:14px;width:100%;margin-top:6px">+ Tambah grafis di Preview ke rundown</button><p class="sample">Rundown = urutan grafis acara. Tekan <kbd>F</kbd> untuk menayangkan cue berikutnya, <kbd>1</kbd>–<kbd>9</kbd> memuat cue ke Preview.</p>`;
  }
  if(ltab==='scn')h=`<button class="btn sm gold" data-act="rdimp" style="width:100%;margin-bottom:10px">⇩ Impor rundown (Excel / CSV)</button>`+h;
+ if(ltab==='ppl'&&M().mode==='sport')h=`<div class="sbar"><b>Data pertandingan</b><small>Isi lineup dan skor live untuk grafis sepak bola.</small><button class="btn sm full" data-act="lnimp">⇩ Impor lineup (CSV / Excel)</button><button class="btn sm full" data-act="openlive">⚡ Atur data live (skor)</button></div>`+h;
  keepScroll(el,()=>{el.innerHTML=h});
  el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
  el.querySelectorAll('[data-cmini]').forEach(f=>{const sc=S.scenes.find(x=>x.id===f.dataset.cmini);if(!sc)return;const t=T[sc.tpl];const st=t.fix?modStyle(sc.tpl):{...sc.style,...t.def,opacity:100,...(MINI[sc.tpl]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:sc.tpl,data:sc.data,style:st},'')}</div>`});
@@ -1371,7 +1373,7 @@ $('#lnIn').addEventListener('change',async e=>{
   if(/\.csv$/i.test(f.name))grid=rdCsv(await f.text());
   else{await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
   const res=lnParse(grid);
-  if(!res){toast('Kolom lineup tidak ditemukan. Perlu kolom Tim dan Nama.');return}
+  if(!res){toast('"'+f.name+'" bukan file lineup. Pilih file yang punya kolom Tim dan Nama, misalnya lineup_tim.csv');return}
   lnApply(res);
  }catch(err){toast('Gagal membaca file: '+err.message)}
 });
@@ -1499,6 +1501,7 @@ const ACT={
  clearall:()=>clearAll(),
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
+ openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
  fb:(a)=>{S.m.bump=a;bump(a);save()},
  bump:()=>bump(),
  set:(a)=>{const[p,v]=a.split('=');const cur=getPath(p);setPath(p,typeof cur==='number'?+v:v);renderProgram();renderPreview();renderUI();save()},
