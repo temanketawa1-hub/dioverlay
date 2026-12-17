@@ -615,7 +615,7 @@ body.out .outm .ex{display:none}
  </div>
 
  <footer class="stat">
-  <span class="dot"></span><b style="color:#ddd">Ready</b><i></i><span id="fmtS">1080p60</span><i></i><span><b id="fpsV">60</b> FPS</span><i></i><span>Video <b id="vidV">0</b></span><i></i><span>Sync <b class="ok" id="syncV">OK</b></span><i></i><span id="pgmS">PGM: kosong</span>
+  <span class="dot"></span><b id="readyS" style="color:#ddd">Siap</b><i></i><span id="fmtS">1080p60</span><i></i><span><b id="fpsV">60</b> FPS</span><i></i><span>Video <b id="vidV">0</b></span><i></i><span>Sync <b class="ok" id="syncV">OK</b></span><i></i><span id="pgmS">PGM: kosong</span>
   <span class="keys"><kbd>Space</kbd> Take · <kbd>A</kbd> Auto · <kbd>U</kbd> Update · <kbd>Esc</kbd> Clear · <kbd>J</kbd> Jam · <kbd>B</kbd> Bump · <kbd>N</kbd> Pembicara berikut · <kbd>F</kbd> Next cue · <button class="kb" data-act="help" style="color:var(--gold2);text-decoration:underline">semua pintasan (?)</button></span>
  </footer>
 </div>
@@ -1052,6 +1052,13 @@ function renderLeft(){
  el.querySelectorAll('[data-cmini]').forEach(f=>{const sc=S.scenes.find(x=>x.id===f.dataset.cmini);if(!sc)return;const t=T[sc.tpl];const st=t.fix?modStyle(sc.tpl):{...sc.style,...t.def,opacity:100,...(MINI[sc.tpl]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:sc.tpl,data:sc.data,style:st},'')}</div>`});
 }
 
+/* ---------- status bar: tampilkan data kosong / error ---------- */
+function updStatus(big){
+ const w=[];
+ if(!String(big||'').trim())w.push('data grafis kosong');
+ if(typeof feedMsg==='string'&&/gagal|error/i.test(feedMsg))w.push('data live gagal');
+ const el=$('#readyS');if(el){el.textContent=w.length?'⚠ '+w.join(' · '):'Siap';el.style.color=w.length?'var(--gold2)':'#ddd'}
+}
 /* ---------- transport (TAKE bar) ---------- */
 function summary(){const t=T[S.tpl],d=S.data;
  if(t.cat==='lt')return[d.name,d.title];if(t.cat==='score')return[`${d.teamA} ${+d.scoreA||0} - ${+d.scoreB||0} ${d.teamB}`,d.period];
@@ -1066,6 +1073,7 @@ function renderTransport(){
  <button class="btn red" data-act="outsel" ${live?'':'disabled'} title="Keluarkan grafis ini">OUT</button>
  <button class="btn" data-act="clearall" ${Object.keys(S.program).length?'':'disabled'} title="Keluarkan semua grafis (Esc)">CLEAR</button>
  ${cueList().length?`<button class="btn" data-act="cuenext" ${nextCue()?'':'disabled'} title="Take cue berikutnya di rundown (F)">⏭ Next</button>`:''}`;
+ updStatus(big);
 }
 
 /* ---------- 3. live console ---------- */
