@@ -239,6 +239,8 @@ svg{display:block}
 #ltabs{display:none}
 /* area kontrol mengisi sisa tinggi tengah, bukan kosong */
 .center .console{flex:1;min-height:200px}
+#mcard:has(.rdtable){width:min(980px,94vw)!important;max-width:none!important}
+.rdtable{max-height:52vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;margin-top:8px}.rdtable table{width:100%;border-collapse:collapse;font-size:13px}.rdtable th,.rdtable td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}.rdtable th{color:var(--mut);font-size:12px;position:sticky;top:0;background:var(--p1)}.rdtable input:not([type=checkbox]),.rdtable select{height:30px;padding:4px 6px;font-size:13px}.rdtable input[type=checkbox]{width:16px;height:16px}.tg-warn{color:var(--gold2);font-size:12px}.tg-ok{color:var(--green);font-size:12px}
 .btn.red{background:#3a1517;color:#ffbdbd}
 .btn.red:hover{background:#4a1a1d}
 .btn.sm{min-height:34px;padding:6px 11px;font-size:13px}
@@ -629,6 +631,7 @@ body.out .outm .ex{display:none}
 <div class="outm" id="outm"><button class="btn sm ex" id="outX">Keluar (Esc)</button><div class="frame" id="outF"><div class="stage" id="outBg"></div><div class="layer" id="outL"></div><div class="fx" id="outFx"></div></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+<input type="file" id="rdIn" accept=".csv,.xlsx,.xls" hidden>
 
 
 <script>
@@ -1051,6 +1054,7 @@ function renderLeft(){
   h+=vis.map((s,i)=>`<button class="row cue ${scSel===s.id?'on':''} ${S.cueId===s.id?'cur':''} ${nx&&nx.id===s.id?'nx':''}" data-sc-id="${s.id}" title="Klik: muat ke Preview · Klik 2×: TAKE"><span class="cn">${i+1}</span><div class="th"><div class="frame mini" data-cmini="${s.id}"></div></div><div class="nm">${esc(s.name)}<small>${esc(T[s.tpl].name)}</small></div>${S.cueId===s.id?'<span class="tg">ON</span>':nx&&nx.id===s.id?'<span class="tg">NEXT</span>':''}<span class="cx"><i data-sc-mv="${s.id}:-1" title="Naik">↑</i><i data-sc-mv="${s.id}:1" title="Turun">↓</i><i data-sc-ren="${s.id}" title="Ganti nama">✎</i><i data-sc-del="${s.id}" title="Hapus">✕</i></span></button>`).join('')
    +`<button class="addsc" data-act="addsc" style="aspect-ratio:auto;padding:14px;width:100%;margin-top:6px">+ Tambah grafis di Preview ke rundown</button><p class="sample">Rundown = urutan grafis acara. Tekan <kbd>F</kbd> untuk menayangkan cue berikutnya, <kbd>1</kbd>–<kbd>9</kbd> memuat cue ke Preview.</p>`;
  }
+ if(ltab==='scn')h=`<button class="btn sm gold" data-act="rdimp" style="width:100%;margin-bottom:10px">⇩ Impor rundown (Excel / CSV)</button>`+h;
  keepScroll(el,()=>{el.innerHTML=h});
  el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
  el.querySelectorAll('[data-cmini]').forEach(f=>{const sc=S.scenes.find(x=>x.id===f.dataset.cmini);if(!sc)return;const t=T[sc.tpl];const st=t.fix?modStyle(sc.tpl):{...sc.style,...t.def,opacity:100,...(MINI[sc.tpl]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:sc.tpl,data:sc.data,style:st},'')}</div>`});
@@ -1244,6 +1248,94 @@ function inputHtml(){return `<h3 id="bgSec">Latar monitor</h3><p>Video di belaka
    <div class="src ${S.bgSrc==='upload'?'on':''}"><b>3 · Upload sendiri</b><small>Foto atau video contoh siaran (JPG, PNG, MP4).</small><label class="drop">${S.bgSrc==='upload'?'✓ Terpasang · ganti file':'+ Pilih foto / video'}<input type="file" accept="image/*,video/*" data-file="bg"></label></div>
   </div>${S.bgSrc!=='none'?B('bgnone','','Kosongkan latar','xs'):''}<p class="note">${esc(bgMsg)}</p>
   `}
+/* ---------- Smart Rundown v1: impor Excel / CSV, tinjau, lalu buat scene ---------- */
+const RD_XLSX='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+function rdLoadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=RD_XLSX;sc.onload=ok;sc.onerror=()=>no(new Error('pembaca Excel gagal dimuat'));document.head.appendChild(sc)})}
+function rdCsv(text){
+ const first=(text.split(/\r?\n/)[0]||''),d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+ const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+  else if(c==='"')q=true;
+  else if(c===d){row.push(cell);cell=''}
+  else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
+  else if(c!=='\r')cell+=c;
+ }
+ if(cell||row.length){row.push(cell);rows.push(row)}
+ return rows;
+}
+const rdCell=v=>String(v==null?'':v).trim();
+function rdParse(grid){
+ let hi=-1,ci={};
+ for(let r=0;r<Math.min(grid.length,15);r++){
+  const h=grid[r].map(x=>rdCell(x).toLowerCase());
+  const find=re=>h.findIndex(x=>re.test(x));
+  const a=find(/agenda|acara|kegiatan|judul|item|sesi/),w=find(/waktu|time|jam/),u=find(/uraian|pic|keterangan|deskripsi|catatan/),d=find(/durasi|duration|lama/);
+  if(a>=0&&(w>=0||u>=0)){hi=r;ci={w,d,a,u};break}
+ }
+ if(hi<0)return null;
+ const out=[];
+ for(let r=hi+1;r<grid.length;r++){
+  const row=grid[r],get=i=>i>=0?rdCell(row[i]):'';
+  const agenda=get(ci.a);if(!agenda)continue;
+  out.push({waktu:get(ci.w),durasi:get(ci.d),agenda,uraian:get(ci.u)});
+ }
+ return out;
+}
+function rdTemplate(r){
+ const t=(r.agenda+' '+r.uraian).toLowerCase();
+ if(/countdown|hitung mundur|launch|peluncuran|bumper/.test(t))return 'countdown';
+ if(/closing|penutup|terima kasih|thank/.test(t))return 'full-thanks';
+ if(/moderator|diskusi|panelis|sambutan|menteri|direktur|narasumber|pembicara|speaker|presentasi|keynote|opening|pembuka|\bmc\b|host/.test(t))return 'lt-modern';
+ return null;
+}
+const rdMinutes=s=>{const m=String(s||'').match(/(\d+)/);return m?+m[1]:5};
+function rdDraft(list){return list.map((r,i)=>{
+ let tpl=rdTemplate(r);const flags=[];
+ if(!tpl){tpl='full-thanks';flags.push('template perlu dipilih')}
+ const p=r.agenda.split('/');
+ const lt=tpl==='lt-modern';
+ const name=lt&&p.length>1?p.slice(1).join('/').trim():'';
+ const title=lt?p[0].trim():r.agenda;
+ if(lt&&!name)flags.push('nama kosong');
+ return {on:true,waktu:r.waktu,durasi:r.durasi,agenda:r.agenda,tpl,name,title,flags};
+})}
+function rdApply(rows){
+ let n=0;
+ rows.forEach(r=>{if(!r.on)return;
+  let data;
+  if(r.tpl==='lt-modern')data={name:r.name,title:r.title};
+  else if(r.tpl==='full-thanks')data={headline:r.agenda,sub:r.waktu};
+  else data={cdMode:'min',cdMin:rdMinutes(r.durasi),cdLabel:r.agenda};
+  S.scenes.push({id:uid(),name:(r.waktu?r.waktu+' · ':'')+r.agenda,tpl:r.tpl,data:{...S.data,...data},style:Object.assign({},S.style,T[r.tpl].def||{})});
+  n++;
+ });
+ ltab='scn';renderLeft();save();toast(n+' scene dibuat. Belum tayang sampai kamu TAKE.');
+}
+function rdOpenReview(list){
+ const rows=rdDraft(list);
+ const opts=sel=>['lt-modern','full-thanks','countdown'].map(id=>`<option value="${id}" ${id===sel?'selected':''}>${esc(T[id].name)}</option>`).join('');
+ const body=rows.map((r,i)=>`<tr data-rd="${i}"><td><input type="checkbox" data-k="on" ${r.on?'checked':''}></td><td>${esc(r.waktu)}</td><td>${esc(r.agenda)}</td><td><select data-k="tpl">${opts(r.tpl)}</select></td><td><input data-k="name" value="${esc(r.name)}" placeholder="isi nama"></td><td>${r.flags.length?`<span class="tg-warn">${esc(r.flags.join(', '))}</span>`:'<span class="tg-ok">terdeteksi</span>'}</td></tr>`).join('');
+ modal(`<h2>Tinjau rundown</h2><p class="note">Periksa dulu. Scene hanya dibuat, belum tayang sampai kamu TAKE. Baris bertanda perlu dicek sebelum dibuat.</p><div class="rdtable"><table><thead><tr><th></th><th>Waktu</th><th>Agenda</th><th>Grafis</th><th>Nama</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div><div class="g2" style="margin-top:12px"><button class="btn" data-m="cancel">Batal</button><button class="btn gold" data-m="ok">Buat scene</button></div>`,()=>{
+  document.querySelectorAll('#mcard tr[data-rd]').forEach(tr=>{const r=rows[+tr.dataset.rd];
+   r.on=tr.querySelector('[data-k=on]').checked;r.tpl=tr.querySelector('[data-k=tpl]').value;r.name=tr.querySelector('[data-k=name]').value.trim();
+   if(r.tpl==='lt-modern')r.title=r.title||r.agenda;});
+  rdApply(rows);
+ });
+}
+$('#rdIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  let grid;
+  if(/\.csv$/i.test(f.name))grid=rdCsv(await f.text());
+  else{await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+  const list=rdParse(grid);
+  if(!list){toast('Kolom rundown tidak ditemukan. Perlu kolom Agenda dan Waktu atau Uraian.');return}
+  if(!list.length){toast('Tidak ada baris agenda di file ini');return}
+  rdOpenReview(list);
+ }catch(err){toast('Gagal membaca file: '+err.message)}
+});
+
 /* ---------- drawers & modals ---------- */
 function openDr(v){
  const b=$('#drB');$('#dr').classList.add('open');
@@ -1365,6 +1457,7 @@ const ACT={
  update:()=>updateLive(),
  outsel:()=>clearSlot(T[S.tpl].slot),
  clearall:()=>clearAll(),
+ rdimp:()=>$('#rdIn').click(),
  fb:(a)=>{S.m.bump=a;bump(a);save()},
  bump:()=>bump(),
  set:(a)=>{const[p,v]=a.split('=');const cur=getPath(p);setPath(p,typeof cur==='number'?+v:v);renderProgram();renderPreview();renderUI();save()},
