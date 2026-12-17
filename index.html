@@ -632,6 +632,7 @@ body.out .outm .ex{display:none}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 <input type="file" id="rdIn" accept=".csv,.xlsx,.xls" hidden>
+<input type="file" id="lnIn" accept=".csv,.xlsx,.xls" hidden>
 
 
 <script>
@@ -1247,7 +1248,7 @@ function inputHtml(){return `<h3 id="bgSec">Latar monitor</h3><p>Video di belaka
    <div class="src ${S.bgSrc==='webcam'?'on':''}"><b>2 · Webcam</b><small>Kamera bawaan laptop atau webcam utama.</small><button class="btn sm full" data-act="bgweb">${S.bgSrc==='webcam'?'✓ Webcam aktif':'Pakai webcam'}</button></div>
    <div class="src ${S.bgSrc==='upload'?'on':''}"><b>3 · Upload sendiri</b><small>Foto atau video contoh siaran (JPG, PNG, MP4).</small><label class="drop">${S.bgSrc==='upload'?'✓ Terpasang · ganti file':'+ Pilih foto / video'}<input type="file" accept="image/*,video/*" data-file="bg"></label></div>
   </div>${S.bgSrc!=='none'?B('bgnone','','Kosongkan latar','xs'):''}<p class="note">${esc(bgMsg)}</p>
-  `}
+  <h3>Lineup sepak bola</h3><p>Impor susunan pemain dari CSV atau Excel. Kolom: <b>Tim</b> (nama tim, h/a, atau home/away), <b>No</b>, <b>Nama</b>, <b>Posisi</b>. 11 baris pertama tiap tim dianggap pemain inti.</p><button class="btn sm full" data-act="lnimp">⇩ Impor lineup (CSV / Excel)</button>`}
 /* ---------- Smart Rundown v1: impor Excel / CSV, tinjau, lalu buat scene ---------- */
 const RD_XLSX='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 function rdLoadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=RD_XLSX;sc.onload=ok;sc.onerror=()=>no(new Error('pembaca Excel gagal dimuat'));document.head.appendChild(sc)})}
@@ -1333,6 +1334,45 @@ $('#rdIn').addEventListener('change',async e=>{
   if(!list){toast('Kolom rundown tidak ditemukan. Perlu kolom Agenda dan Waktu atau Uraian.');return}
   if(!list.length){toast('Tidak ada baris agenda di file ini');return}
   rdOpenReview(list);
+ }catch(err){toast('Gagal membaca file: '+err.message)}
+});
+
+/* ---------- lineup sepak bola: impor CSV / Excel ---------- */
+function lnParse(grid){
+ let hi=-1,ci={};
+ for(let r=0;r<Math.min(grid.length,10);r++){
+  const h=grid[r].map(x=>rdCell(x).toLowerCase());
+  const f=re=>h.findIndex(x=>re.test(x));
+  const t=f(/^tim|team|klub/),n=f(/^no|nomor|number|jersey|#/),nm=f(/nama|name|pemain|player/),po=f(/posisi|position|^pos/);
+  if(t>=0&&nm>=0){hi=r;ci={t,n,nm,po};break}
+ }
+ if(hi<0)return null;
+ const sideOf=v=>{const x=v.toLowerCase();if(['h','home',TC('h').toLowerCase()].includes(x))return 'h';if(['a','away','tamu',TC('a').toLowerCase()].includes(x))return 'a';return null};
+ const out={h:[],a:[]};let skip=0;
+ for(let r=hi+1;r<grid.length;r++){
+  const row=grid[r],get=i=>i>=0?rdCell(row[i]):'';
+  const name=get(ci.nm);if(!name)continue;
+  const s=sideOf(get(ci.t));if(!s){skip++;continue}
+  out[s].push([get(ci.n)||String(out[s].length+1),name,get(ci.po)||'']);
+ }
+ return {out,skip};
+}
+function lnApply(res){
+ const m=M();let n=0;
+ ['h','a'].forEach(k=>{if(res.out[k].length){m.roster[k]=res.out[k];n+=res.out[k].length}});
+ if(!n){toast('Tidak ada pemain yang cocok. Kolom Tim harus berisi nama tim, h/a, atau home/away.');return}
+ save();renderConsole();renderPreview();renderTransport();
+ toast(n+' pemain diimpor'+(res.skip?' · '+res.skip+' baris dilewati (tim tidak dikenali)':''));
+}
+$('#lnIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  let grid;
+  if(/\.csv$/i.test(f.name))grid=rdCsv(await f.text());
+  else{await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+  const res=lnParse(grid);
+  if(!res){toast('Kolom lineup tidak ditemukan. Perlu kolom Tim dan Nama.');return}
+  lnApply(res);
  }catch(err){toast('Gagal membaca file: '+err.message)}
 });
 
@@ -1458,6 +1498,7 @@ const ACT={
  outsel:()=>clearSlot(T[S.tpl].slot),
  clearall:()=>clearAll(),
  rdimp:()=>$('#rdIn').click(),
+ lnimp:()=>$('#lnIn').click(),
  fb:(a)=>{S.m.bump=a;bump(a);save()},
  bump:()=>bump(),
  set:(a)=>{const[p,v]=a.split('=');const cur=getPath(p);setPath(p,typeof cur==='number'?+v:v);renderProgram();renderPreview();renderUI();save()},
