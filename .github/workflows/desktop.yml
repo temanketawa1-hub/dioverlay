@@ -24,6 +24,12 @@ jobs:
         continue-on-error: true
         run: npm install macadam@2.0.18 --no-save --no-audit --no-fund --foreground-scripts
       - run: node -e "try{require('macadam');console.log('macadam OK')}catch(e){console.log('macadam not loaded:',e.message)}"
+      - name: Debug macadam API (log only)
+        continue-on-error: true
+        run: node -e "const m=require('macadam');console.log('KEYS',Object.keys(m).join(', '));console.log('TYPE getDeviceInfo',typeof m.getDeviceInfo);try{console.log('DEVICES',JSON.stringify(m.getDeviceInfo&&m.getDeviceInfo()))}catch(e){console.log('DEVICES_ERR',e.message)}"
+      - name: Debug macadam files (log only)
+        continue-on-error: true
+        run: node -e "const fs=require('fs'),path=require('path');const d=path.dirname(require.resolve('macadam/package.json'));console.log('FILES',fs.readdirSync(d).join(', '));const r=['README.md','readme.md'].map(f=>path.join(d,f)).find(f=>fs.existsSync(f));if(r)console.log('README_START',fs.readFileSync(r,'utf8').slice(0,8000));else console.log('NO_README')"
       - run: npm run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
