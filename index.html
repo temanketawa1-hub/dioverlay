@@ -26,7 +26,8 @@ const SUPABASE_ANON_KEY = 'sb_publishable_lwxNI3o60kh_5yC4xgH_Uw_sV71rwx_';
   });
 })();
 </script>
-<style>.gating .app{display:none}</style>
+<style>.gating .app{display:none}.lamp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}.lamp.ok{background:#22c55e;animation:lblink 1s steps(2,start) infinite}.lamp.bad{background:#ef4444;animation:lblink 1s steps(2,start) infinite}@keyframes lblink{to{visibility:hidden}}
+</style>
 <style>
 :root{color-scheme:dark;--bg:#0b0b0d;--p1:#141416;--p2:#1b1b1e;--p3:#242428;--ln:#2c2c31;--ink:#f2f2f2;--mut:#9b9ba3;--gold:#aeb6c2;--gold2:#dfe4ea;--red:#e5383b;--green:#34c46a;--gf:'Inter',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -1242,7 +1243,7 @@ function projHtml(){return `  <h3>Proyek</h3><p>Simpan semua pembicara, rundown,
   <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
 `}
 /* ---------- input sources ---------- */
-function inputHtml(){return `<h3>Status sinyal</h3><div id="sigPanel" class="note">Mengecek input…</div><h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
+function inputHtml(){return `<h3>Input otomatis</h3><div id="sigPanel" class="note">Mengecek input…</div><h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
   <div class="srcs">
    <div class="src ${S.bgSrc==='capture'?'on':''}"><b>1 · Input kamera / capture card</b><small>Capture card HDMI/SDI, kamera USB, OBS Virtual Camera atau NDI Virtual Input yang terbaca di PC.</small>
     ${camList.length?`<select id="bgDev" aria-label="Pilih perangkat"><option value="">Pilih perangkat…</option>${camList.map((c,i)=>`<option value="${esc(c.deviceId)}" ${S.bgDev===c.deviceId?'selected':''}>${esc(c.label||'Perangkat '+(i+1))}</option>`).join('')}</select>`:''}
@@ -1386,7 +1387,7 @@ function openDr(v){
   const card=(n,t,d,body)=>`<div class="oc"><div class="on">${n}</div><div><b>${t}</b><p>${d}</p>${body}</div></div>`;
   const url=(u,id)=>`<div class="code"><span>${esc(u)}</span><button class="btn sm" data-copy="${esc(u)}">Salin</button></div>`;
   const fmtBox=`<h3>Resolusi output</h3><select id="fmtSel">${['1080p60','1080p50','1080p30','1080i50','720p60'].map(f=>`<option ${S.fmt===f?'selected':''}>${f}</option>`).join('')}</select>`;
-  const webCap=`<div class="oc"><div class="on">1</div><div><b>Capture · HDMI / SDI</b><p>Deteksi layar yang tersambung ke capture card atau switcher, lalu kirim grafis ke sana.</p><div id="scrList">${B('scrscan','','Deteksi layar & capture card','gold')}</div></div></div>`;
+  const webCap=`<div class="oc"><div class="on">1</div><div><b>Capture · HDMI / SDI</b><p>Output ke kartu DeckLink (SDI) hanya bisa dari aplikasi desktop Dioverlay. Di browser, grafis keluar lewat layar kedua. Sambungkan HDMI layar itu ke capture card.</p><div class="g2">${B('outscreen','green','Chroma hijau','gold')}${B('outscreen','black','Hitam (luma key)')}</div></div></div>`;
   const webNdi=`<div class="oc"><div class="on">2</div><div><b>NDI</b><p>Browser tidak bisa memancarkan NDI sendiri. Pakai alamat ini sebagai Browser Source di OBS (DistroAV) atau vMix, lalu pancarkan sebagai NDI.</p>${url(base)}</div></div>`;
   b.innerHTML=fmtBox+(DESK?'<div id="deskBox"><p class="note">Mendeteksi perangkat output…</p></div>':webCap+webNdi);
  if(DESK)renderDesk();
@@ -1422,15 +1423,15 @@ async function renderDesk(rescan){
  if(!deskInfo||rescan){try{deskInfo=await window.dioverlayDesktop.info()}catch(e){box.innerHTML='<p class="note">Gagal membaca perangkat: '+esc(e.message)+'</p>';return}}
  const d=deskInfo.devices,run=deskInfo.running||[];
  const dk=d.decklink.devices||[];
- const opts=(dk.length?`<optgroup label="Kartu Blackmagic">${dk.map(x=>`<option value="decklink:${x.index}">${esc(x.name)}</option>`).join('')}</optgroup>`:'')+`<optgroup label="Layar / port HDMI">${d.displays.map(x=>`<option value="display:${x.id}">${esc(x.label)}</option>`).join('')}</optgroup>`;
- const dkNote=dk.length?'':`<p class="note">${esc(d.decklink.error||'Kartu Blackmagic belum terbaca')}. Pasang <a href="#" data-ext="https://www.blackmagicdesign.com/support/family/capture-and-playback">Blackmagic Desktop Video</a>, lalu Deteksi ulang.</p>`+(d.decklink.diag&&d.decklink.diag.length?`<p class="note" style="font-size:11px">Diagnosa: ${d.decklink.diag.map(esc).join(' · ')}</p>`:'');
+ const opts=dk.length?dk.map(x=>`<option value="decklink:${x.index}">${esc(x.name)}</option>`).join(''):'<option value="">Tidak ada kartu DeckLink</option>';
+ const dkNote=dk.length?'':`<p class="note">${esc(d.decklink.error||'Kartu DeckLink belum terbaca')}. Pasang <a href="#" data-ext="https://www.blackmagicdesign.com/support/family/capture-and-playback">Blackmagic Desktop Video</a>, lalu Deteksi ulang.</p>`+(d.decklink.diag&&d.decklink.diag.length?`<p class="note" style="font-size:11px">Diagnosa: ${d.decklink.diag.map(esc).join(' · ')}</p>`:'');
  const ndi=d.ndi.available?`<div class="prow"><input id="ndiName" value="Dioverlay" aria-label="Nama sumber NDI" style="flex:1">${B('dstart','ndi','Mulai NDI','xs gold')}</div><p class="note">Muncul di vMix, OBS, dan TriCaster di jaringan yang sama, dengan transparansi.</p>`:`<p class="note">NDI belum tersedia: ${esc(d.ndi.error||'CPU tidak didukung')}</p>`;
- box.innerHTML=`<div class="oc"><div class="on">1</div><div><b>Capture · HDMI / SDI</b>
-   <p>Pilih kartu atau layar, lalu Mulai.</p>
+ box.innerHTML=`<div class="oc"><div class="on">1</div><div><b>Output DeckLink (SDI / HDMI)</b>
+   <p>Pilih kartu dan mode, lalu Mulai.</p>
    ${run.length?run.map(r=>`<div class="prow"><span>● ${esc(r.label)}</span>${B('dstop',r.id,'Stop','xs red')}</div>`).join(''):''}
-   <label>Perangkat</label>
-   <select id="capDev" aria-label="Perangkat capture">${opts}</select>
-   <label id="capModeL">Mode</label>
+   <label>Kartu</label>
+   <select id="capDev" aria-label="Kartu DeckLink">${opts}</select>
+   <label>Mode</label>
    <select id="capMode" aria-label="Mode"></select>
    <div class="g2" style="margin-top:8px">${B('capstart','','Mulai','gold')}${B('drescan','','Deteksi ulang','xs')}</div>
    ${dkNote}
@@ -1439,13 +1440,12 @@ async function renderDesk(rescan){
   <p class="note">${esc(deskMsg)}</p>`;
  capModeFill();
 }
-// Mode mengikuti perangkat: kartu DeckLink → Fill / Key & Fill / Internal key; layar → latar
+// Mode mengikuti kemampuan kartu dari SDK: Fill selalu ada, Fill + Key hanya jika kartu mendukung
 function capModeFill(){
- const dev=($('#capDev')||{}).value||'';const m=$('#capMode'),L=$('#capModeL');if(!m)return;
- const isDk=dev.startsWith('decklink:');
- const o=isDk?[['fill','Fill (grafis di atas hitam)'],['external','Key & Fill (2 SDI)'],['internal','Internal key (di atas input SDI)']]:[['green','Latar hijau (chroma)'],['black','Latar hitam'],['blue','Latar biru']];
- m.innerHTML=o.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
- if(L)L.textContent=isDk?'Mode kartu DeckLink':'Latar layar';
+ const dev=($('#capDev')||{}).value||'';const m=$('#capMode');if(!m)return;
+ const x=deskInfo&&deskInfo.devices.decklink.devices.find(z=>'decklink:'+z.index===dev);
+ const o=[['fill','Fill saja (grafis di atas hitam)',true],['external','Fill + Key, 2 SDI (Key & Fill)',!!(x&&x.external)],['internal','Fill + Key, internal key (di atas input SDI)',!!(x&&x.internal)]];
+ m.innerHTML=o.map(([k,l,on])=>`<option value="${k}" ${on?'':'disabled'}>${l}${on?'':' · tidak didukung kartu ini'}</option>`).join('');
 }
 async function deskStart(a){
  const[type,dev]=a.split(':'),mode=S.fmt,pick=($('#capMode')||{}).value||'fill';let cfg={type,mode};
@@ -1454,23 +1454,6 @@ async function deskStart(a){
  else cfg.name=(($('#ndiName')||{}).value||'Dioverlay').trim();
  deskMsg='Memulai…';renderDesk();
  const r=await window.dioverlayDesktop.start(cfg);deskMsg=r.ok?'Aktif: '+r.label:'Gagal: '+r.error;toast(deskMsg);setTimeout(syncState,800);renderDesk(true);
-}
-async function scanScreens(){
- const box=$('#scrList');if(!box)return;
- if(!('getScreenDetails' in window)){box.innerHTML='<p class="note">Browser ini belum bisa membaca daftar layar. Pakai Chrome atau Edge terbaru, atau seret jendela Output ke layar tujuan lalu klik 2×.</p>'+B('outscreen','green','Chroma hijau','gold');return}
- box.innerHTML='<p class="note">Meminta izin layar…</p>';
- try{
-  const sd=await getScreenDetails();
-  window.__scr=sd.screens;
-  box.innerHTML=sd.screens.map((s,i)=>`<div class="prow"><span>${esc(s.label||'Layar '+(i+1))} · ${s.width}×${s.height}${s===sd.currentScreen?' (layar ini)':''}</span>${B('scrout',i+'|green','Chroma hijau','xs gold')}${B('scrout',i+'|black','Hitam','xs')}</div>`).join('')+`<p class="note">Kartu capture HDMI muncul sebagai layar di sini. Jendela Output dibuka di layar yang dipilih; klik 2× untuk layar penuh.</p>`+B('scrscan','','Deteksi ulang','xs');
- }catch(e){box.innerHTML=`<p class="note">Izin layar ditolak (${esc(e.name)}). Izinkan "Manajemen jendela" untuk situs ini, lalu deteksi ulang.</p>`+B('scrscan','','Deteksi ulang','xs')}
-}
-async function openOutOnScreen(i,kind){
- const sc=(window.__scr||[])[i];
- const u=location.href.split('#')[0]+'#output'+(kind?'-'+kind:'');
- const feat=sc?`left=${sc.availLeft},top=${sc.availTop},width=${sc.availWidth},height=${sc.availHeight}`:'width=1280,height=720';
- const w=window.open(u,'dio_out_'+i,feat);if(!w){toast('Izinkan pop-up untuk halaman ini.');return}
- outWin=w;setTimeout(syncState,600);setTimeout(syncState,1500);
 }
 async function openOutWin(kind,second){
  const u=location.href.split('#')[0]+'#output'+(kind?'-'+kind:'');let feat='width=1280,height=720';
@@ -1517,13 +1500,12 @@ const ACT={
  mode:(a)=>setMode(a),
  drawer:(a)=>openDr(a),
  outwin:(a)=>openOutWin(a||'',false),
- capstart:()=>deskStart(($('#capDev')||{}).value||'ndi'),
+ capstart:()=>{const v=($('#capDev')||{}).value;if(!v){toast('Kartu DeckLink belum terbaca');return}deskStart(v)},
  dstart:(a)=>deskStart(a),
  dstop:async(a)=>{await window.dioverlayDesktop.stop(a);deskMsg='Output dihentikan';renderDesk(true)},
  drescan:()=>{deskMsg='';renderDesk(true)},
  outscreen:(a)=>openOutWin(a,true),
- scrscan:()=>scanScreens(),
- scrout:(a)=>{const[i,k]=String(a).split('|');openOutOnScreen(+i,k)},
+ inscan:()=>inAutoScan(true),
  take:()=>take(false),
  auto:()=>take(true),
  update:()=>updateLive(),
@@ -1801,28 +1783,41 @@ function onMidi(ev){
 }
 
 /* ---------- control API: Stream Deck, Companion, MIDI, scripts ---------- */
-/* ---------- indikator sinyal input: apakah video benar-benar masuk ---------- */
-const SIGNAME={pgm:'Kamera utama',l:'Kamera kiri',r:'Kamera kanan',bg:'Latar',cam:'Kamera',ecam:'Player cam'};
-const SIGW={};
+/* ---------- deteksi input otomatis: lampu sinyal tiap kartu / kamera ---------- */
+const SIGW={};const INERR={};
 const sigCv=document.createElement('canvas');sigCv.width=64;sigCv.height=36;
 const sigCx=sigCv.getContext('2d',{willReadFrequently:true});
-function sigWatch(key,stream){
- const old=SIGW[key];if(old&&old.stream===stream)return old;
+function sigWatch(id,label,stream){
+ const old=SIGW[id];if(old&&old.stream===stream)return old;
  if(old)old.stop();
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=stream;v.play().catch(()=>{});
- const w={stream,v,lastFrame:0,lastTime:-1,status:'none',prev:'none',luma:0,dead:false,stop(){w.dead=true;try{v.srcObject=null}catch(_){}}};
+ const w={id,label,stream,v,lastFrame:0,lastTime:-1,status:'none',prev:'none',luma:0,dead:false,stop(){w.dead=true;try{stream.getTracks().forEach(t=>t.stop())}catch(_){}try{v.srcObject=null}catch(_){}}};
  const cb=()=>{if(w.dead)return;w.lastFrame=performance.now();v.requestVideoFrameCallback(cb)};
  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(cb);
- SIGW[key]=w;return w;
+ SIGW[id]=w;return w;
 }
+let inScanBusy=false;
+async function inAutoScan(ask){
+ if(OUT||inScanBusy||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+ inScanBusy=true;
+ try{
+  let devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+  if(ask&&devs.some(d=>!d.label)){try{const s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop())}catch(_){}devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}
+  for(const d of devs){
+   if(!d.label||SIGW[d.deviceId])continue; // belum diizinkan, atau sudah dipantau
+   try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:d.deviceId},width:{ideal:640},height:{ideal:360}},audio:false});
+    sigWatch(d.deviceId,d.label,s);delete INERR[d.deviceId];
+   }catch(e){INERR[d.deviceId]=d.label+' · '+e.name}
+  }
+ }finally{inScanBusy=false}
+}
+let lampSig='';
 function sigTick(){
  if(OUT)return;
  const now=performance.now();
- const streams=window.DIO_STREAMS||{};
- const keys=Object.keys(streams).filter(k=>streams[k]&&streams[k].getVideoTracks&&streams[k].getVideoTracks().length);
- for(const k of Object.keys(SIGW))if(!keys.includes(k)){SIGW[k].stop();delete SIGW[k]}
- for(const k of keys){
-  const w=sigWatch(k,streams[k]);
+ for(const id of Object.keys(SIGW)){
+  const w=SIGW[id];
   if(!w.v.requestVideoFrameCallback&&w.v.currentTime!==w.lastTime){w.lastTime=w.v.currentTime;w.lastFrame=now}
   if(now-w.lastFrame>1200){w.status='none'}
   else{
@@ -1833,21 +1828,28 @@ function sigTick(){
    }catch(_){}
    w.status=w.luma<12?'dark':'signal';
   }
-  if(w.status==='signal'&&w.prev!=='signal')toast('Sinyal masuk: '+(SIGNAME[k]||k));
+  if(w.status==='signal'&&w.prev!=='signal')toast('Sinyal masuk: '+w.label);
+  if(w.status!=='signal'&&w.prev==='signal')toast('Sinyal hilang: '+w.label);
   w.prev=w.status;
  }
- const lines=keys.map(k=>{
-  const st=SIGW[k]?SIGW[k].status:'none';
-  const c=st==='signal'?'#4ade80':st==='dark'?'#f59e0b':'#6b7280';
-  const t=st==='signal'?'Sinyal masuk':st==='dark'?'Video hitam':'Tidak ada video';
-  return `<span style="color:${c}">● ${esc(SIGNAME[k]||k)} · ${t}</span>`;
- });
- const bar=lines.length?lines.slice(0,3).join('<i></i>'):'<span style="color:#6b7280">● Input: belum ada</span>';
- const el=document.getElementById('inSig');if(el)el.innerHTML=bar;
+ renderInputLamps();
+}
+function renderInputLamps(){
+ const ids=Object.keys(SIGW),errs=Object.keys(INERR);
+const sig=ids.map(id=>id+':'+SIGW[id].status).join('|')+'#'+errs.join('|');
+ const sp0=document.getElementById('sigPanel');
+ if(sig===lampSig&&(!sp0||sp0.dataset.sig===sig))return;lampSig=sig;
+ const row=(name,ok,txt)=>`<div class="prow"><span class="lamp ${ok?'ok':'bad'}"></span><span style="flex:1">${esc(name)}</span><small class="note" style="margin:0">${txt}</small></div>`;
+ const rows=ids.map(id=>{const w=SIGW[id];return row(w.label,w.status==='signal',w.status==='signal'?'Sinyal masuk':w.status==='dark'?'Video hitam':'Tidak ada sinyal')}).concat(errs.map(id=>row(INERR[id],false,'Tidak bisa dibuka')));
  const sp=document.getElementById('sigPanel');
- if(sp)sp.innerHTML=lines.length?lines.join('<br>'):'<span class="note">Belum ada input aktif. Pilih kamera atau latar di panel Input.</span>';
+ if(sp)sp.innerHTML=(rows.length?rows.join(''):'<p class="note">Belum ada kartu atau kamera yang diizinkan.</p>')+`<div style="margin-top:8px">${'<button class="btn sm" data-act="inscan">Deteksi ulang input</button>'}</div>`;
+ if(sp)sp.dataset.sig=sig;
+ const el=document.getElementById('inSig');
+ if(el){const top=ids.slice(0,3).map(id=>{const w=SIGW[id];return `<span class="lamp ${w.status==='signal'?'ok':'bad'}"></span>${esc(w.label.slice(0,20))}`});el.innerHTML=top.length?top.join('<i></i>'):'<span class="lamp bad"></span>Input: belum ada'}
 }
 setInterval(sigTick,500);
+setTimeout(()=>inAutoScan(false),800);
+if(navigator.mediaDevices)navigator.mediaDevices.ondevicechange=()=>inAutoScan(false);
 
 /* ---------- AMCP (protokol CasparCG) dari server AMCP di aplikasi desktop ---------- */
 const amcpSlot=n=>SLOTS[(+n)-1];
