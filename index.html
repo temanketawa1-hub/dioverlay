@@ -1597,6 +1597,8 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='b'||e.key==='B')bump();
  else if((e.key==='q'||e.key==='Q')&&M().mode==='sport')goal('h',1);
  else if((e.key==='p'||e.key==='P')&&M().mode==='sport')goal('a',1);
+ else if((e.key==='y'||e.key==='Y')&&M().mode==='sport')cardEv(true);
+ else if((e.key==='r'||e.key==='R')&&M().mode==='sport')cardEv(false);
  else if((e.key==='k'||e.key==='K')&&M().mode==='esports')killEvent(Math.random()>.45?'h':'a');
  else if(/^[1-9]$/.test(e.key)){const c=cueList()[e.key-1];if(c)loadScene(c.id)}
 });
@@ -1669,7 +1671,7 @@ setInterval(tickTimers,250);
 
 /* ---------- shortcut help ---------- */
 function showHelp(){
- const k=[['Space / Enter','TAKE grafis di Preview'],['A','TAKE lalu keluar otomatis'],['U','Update isi grafis yang tayang'],['Esc','Keluarkan semua grafis'],['Q / P','Gol tim A / tim B (Sepak Bola)'],['F / Page Down','TAKE cue berikutnya di rundown'],['Page Up','Muat cue sebelumnya ke Preview'],['1 – 9','Muat cue rundown ke Preview'],['N','Pembicara berikutnya'],['J','Jam pertandingan start / stop'],['B','Flashbump (Sepak Bola / Esports)'],['K','Kill event (Esports)'],['Ctrl + S','Simpan proyek ke file'],['Ctrl + O','Buka file proyek'],['?','Panduan ini']];
+ const k=[['Space / Enter','TAKE grafis di Preview'],['A','TAKE lalu keluar otomatis'],['U','Update isi grafis yang tayang'],['Esc','Keluarkan semua grafis'],['Q / P','Gol tim A / tim B (Sepak Bola)'],['Y / R','Kartu kuning / merah untuk pemain terpilih'],['F / Page Down','TAKE cue berikutnya di rundown'],['Page Up','Muat cue sebelumnya ke Preview'],['1 – 9','Muat cue rundown ke Preview'],['N','Pembicara berikutnya'],['J','Jam pertandingan start / stop'],['B','Flashbump (Sepak Bola / Esports)'],['K','Kill event (Esports)'],['Ctrl + S','Simpan proyek ke file'],['Ctrl + O','Buka file proyek'],['?','Panduan ini']];
  modal(`<h3>Pintasan keyboard</h3><div class="kgrid">${k.map(([a,b])=>`<kbd>${esc(a)}</kbd><span>${esc(b)}</span>`).join('')}</div><p class="note">Stream Deck biasa bisa memakai pintasan ini lewat aksi Hotkey.</p><div class="acts"><button class="btn gold" data-m="x">Tutup</button></div>`);
 }
 
