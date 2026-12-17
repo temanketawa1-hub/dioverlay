@@ -21,9 +21,8 @@ const SUPABASE_ANON_KEY = 'sb_publishable_lwxNI3o60kh_5yC4xgH_Uw_sV71rwx_';
     if (!data.session) { location.replace('/login'); return; }
     document.documentElement.classList.remove('gating');
   });
-  window.addEventListener('DOMContentLoaded', () => {
-    const b = document.getElementById('logoutBtn');
-    if (b) b.onclick = async () => { await sb.auth.signOut(); location.replace('/login'); };
+  document.addEventListener('click', async e => {
+    if (e.target.closest('#logoutBtn')) { await sb.auth.signOut(); location.replace('/login'); }
   });
 })();
 </script>
@@ -570,7 +569,6 @@ body.out .outm .ex{display:none}
   <button class="tbtn" data-act="drawer" data-a="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="4" height="16" rx="1"/><path d="M11 12h10M17 8l4 4-4 4"/></svg>Input</button>
   <button class="tbtn" data-act="drawer" data-a="output"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Output</button>
   <button class="tbtn" data-act="drawer" data-a="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Pengaturan</button>
-  <button class="tbtn" id="logoutBtn" title="Keluar dari akun">Keluar akun</button>
   <div class="clock" id="clock">00:00:00</div>
   <span class="air" id="air">OFF AIR</span>
  </header>
@@ -1257,6 +1255,7 @@ function openDr(v){
   ${midiAcc?MIDI_ACTS.map(([k,n])=>`<div class="mrow"><span>${esc(n)}</span><code>${S.midi[k]?esc(midiName(S.midi[k])):'—'}</code>${B('midilearn',k,midiLearn===k?'Menunggu…':'Learn',midiLearn===k?'xs gold':'xs')}${S.midi[k]?B('midiclr',k,'✕','xs'):''}</div>`).join(''):B('midion','','Aktifkan MIDI','full')}
   <p class="note">${esc(midiMsg)}</p>
   <h3>Pintasan keyboard</h3><p>${B('help','','Lihat semua pintasan (?)','xs')}</p>
+  <h3>Akun</h3><p>Keluar dari akun ini di perangkat ini.</p><button class="btn red" id="logoutBtn">Keluar akun</button>
   <h3>Data browser</h3><p>Semua juga tersimpan otomatis di browser ini.</p><button class="btn red" id="rst">Kembalikan ke data contoh</button>`;
   if(DESK&&!deskInfo)window.dioverlayDesktop.info().then(i=>{deskInfo=i;if($('#drT').textContent==='Pengaturan')openDr('settings')}).catch(()=>{});
  }
