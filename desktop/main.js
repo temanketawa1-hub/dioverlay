@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, screen, shell, session, desktopCapturer } = require('electron');
 const http = require('http');
 const fs = require('fs');
+const { spawn } = require('child_process');
 const path = require('path');
 const os = require('os');
 const outputs = require('./outputs');
@@ -99,6 +100,48 @@ ipcMain.handle('dio:info', async () => ({
 ipcMain.handle('dio:start', async (_e, cfg) => outputs.start(cfg, { base: `http://127.0.0.1:${PORT}/`, screen }));
 ipcMain.handle('dio:stop', async (_e, id) => outputs.stop(id));
 ipcMain.handle('dio:open', async (_e, url) => { if (/^https?:\/\//.test(url)) await shell.openExternal(url); });
+
+/* ---- stream langsung (RTMP): WebM dari layar output dikirim renderer, dipipa ke ffmpeg bawaan, lalu ke server ---- */
+let streamProc = null;
+let streamErr = '';
+function ffmpegBin() {
+  let p = null;
+  try { p = require('ffmpeg-static'); } catch (_) { return null; }
+  if (!p) return null;
+  return p.replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
+}
+function sendStreamStatus(msg) { try { if (ctrl && !ctrl.isDestroyed()) ctrl.webContents.send('dio:stream-status', msg); } catch (_) {} }
+ipcMain.handle('dio:stream-start', async (_e, cfg) => {
+  if (streamProc) return { ok: false, error: 'stream sudah berjalan' };
+  const url = String((cfg && cfg.url) || '');
+  if (!/^rtmps?:\/\/\S+$/.test(url)) return { ok: false, error: 'alamat RTMP tidak valid' };
+  const bin = ffmpegBin();
+  if (!bin || !fs.existsSync(bin)) return { ok: false, error: 'ffmpeg tidak ditemukan di aplikasi ini' };
+  streamErr = '';
+  const args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-b:v', '4500k', '-maxrate', '4500k', '-bufsize', '9000k',
+    '-pix_fmt', 'yuv420p', '-g', '60', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-f', 'flv', url];
+  const proc = spawn(bin, args, { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
+  streamProc = proc;
+  proc.stdin.on('error', () => {});
+  proc.stderr.on('data', d => { streamErr = (streamErr + d.toString()).slice(-600); });
+  proc.on('error', e => { if (streamProc === proc) { streamProc = null; sendStreamStatus({ state: 'stopped', error: e.message }); } });
+  proc.on('exit', code => { if (streamProc === proc) { streamProc = null; sendStreamStatus({ state: 'stopped', code, error: streamErr.trim() }); } });
+  sendStreamStatus({ state: 'live' });
+  return { ok: true };
+});
+ipcMain.on('dio:stream-data', (_e, buf) => {
+  if (streamProc && streamProc.stdin && streamProc.stdin.writable) { try { streamProc.stdin.write(Buffer.from(buf)); } catch (_) {} }
+});
+ipcMain.handle('dio:stream-stop', async () => {
+  const proc = streamProc;
+  if (!proc) return { ok: true };
+  streamProc = null;
+  try { proc.stdin.end(); } catch (_) {}
+  setTimeout(() => { try { if (proc.exitCode === null) proc.kill(); } catch (_) {} }, 4000);
+  return { ok: true };
+});
+app.on('before-quit', () => { if (streamProc) { try { streamProc.kill(); } catch (_) {} } });
 
 /* ---- AMCP (protokol CasparCG): perintah diteruskan ke controller, INFO dibaca dari state terakhir ---- */
 const amcp = createAmcp({

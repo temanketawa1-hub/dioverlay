@@ -1011,7 +1011,7 @@ let outR=null;
 let bc=null;try{bc=new BroadcastChannel('dioverlay')}catch(e){}
 let outWin=null;
 const DESK=!!window.dioverlayDesktop;let syncT=null,syncQ=null;
-function srvPost(o){if(!DESK)return;if(!o.fx){o.tpls=[...Object.keys(T),...Object.values(T).filter(t=>t.custom).map(t=>t.name)];o.clips=CLIPS.map(c=>c.name)}const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
+function srvPost(o){if(!DESK)return;if(o.S&&o.S.stream){o={...o,S:{...o.S,stream:undefined}}}if(!o.fx){o.tpls=[...Object.keys(T),...Object.values(T).filter(t=>t.custom).map(t=>t.name)];o.clips=CLIPS.map(c=>c.name)}const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
 function post(o){if(OUT)return;srvPost(o);try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
 const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
@@ -1628,6 +1628,7 @@ function openDr(v){
   ${card(6,'Kamera virtual ke Zoom / Meet / Teams','Grafis tampil di rapat online: masukkan Browser Source di atas ke OBS bersama kamera, lalu klik Start Virtual Camera dan pilih OBS Virtual Camera di Zoom.','')}
   ${card(7,'Channel 2 AMCP','Program terpisah untuk perintah AMCP channel 2 (CG 2-17 PLAY …). Buka output ini lalu masukkan sebagai Browser Source atau Fill terpisah.',B('outch2','','↗ Buka Output Channel 2','xs'))}
   ${card(8,'Rekam output ke file','Rekam jendela Output (grafis dan suara klip) ke file WebM di komputer. Di aplikasi desktop, perekaman otomatis mengambil jendela "Dioverlay Output". Di browser, pilih tab, jendela, atau layar saat diminta.',recMR?B('recstop','','■ Stop &amp; simpan','red'):B('recstart','','● Mulai rekam','gold'))}
+  ${card(9,'Stream langsung (RTMP)','Kirim output ke YouTube, Facebook, atau server RTMP lain. Hanya di aplikasi desktop. Stream key tersimpan di PC ini saja dan tidak dikirim ke jaringan lokal.',DESK?`<input id="stSrv" placeholder="rtmp://alamat-server/app" value="${esc((S.stream&&S.stream.server)||'')}" style="margin-bottom:6px"><input id="stKey" type="password" placeholder="Stream key" value="${esc((S.stream&&S.stream.key)||'')}" style="margin-bottom:6px">${stLive?B('streamstop','','■ Stop stream','red'):B('streamstart','','● Mulai stream','gold')}`:'<p class="note">Hanya tersedia di aplikasi desktop.</p>')}
   <p class="note">Jalur 1 dan 4 membuka jendela tepat di layar kedua/ketiga (Chrome atau Edge, izinkan akses layar). Klik 2× jendela itu untuk layar penuh. Controller harus tetap terbuka.</p>`;
  if(DESK)renderDesk();
  }else if(v==='proj'){
@@ -1701,6 +1702,38 @@ async function recStart(){
  mr.start(1000);toast('Rekam dimulai');recRefresh();
 }
 function recStop(){if(recMR&&recMR.state!=='inactive')recMR.stop()}
+
+/* ---------- stream langsung RTMP (aplikasi desktop; ffmpeg bawaan) ---------- */
+let stMR=null,stCap=null,stChain=Promise.resolve(),stLive=false;
+function streamRefresh(){if($('#drT')&&$('#drT').textContent==='Jalur output')openDr('output')}
+async function streamStart(){
+ if(!DESK||!window.dioverlayDesktop||!window.dioverlayDesktop.streamStart)return toast('Stream hanya tersedia di aplikasi desktop');
+ if(stLive)return;
+ const srv=((S.stream&&S.stream.server)||'').trim(),key=((S.stream&&S.stream.key)||'').trim();
+ if(!/^rtmps?:\/\//.test(srv))return toast('Isi alamat server RTMP dulu, mis. rtmp://…');
+ if(!key)return toast('Isi stream key dulu');
+ const r=await window.dioverlayDesktop.streamStart({url:srv.replace(/\/+$/,'')+'/'+key});
+ if(!r||!r.ok)return toast('Stream gagal: '+((r&&r.error)||'tidak diketahui'));
+ let st;
+ try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true})}catch(e){await window.dioverlayDesktop.streamStop();return toast('Stream dibatalkan: layar tidak dipilih')}
+ const mime=['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:4500000}:{});
+ stCap=st;stMR=mr;stLive=true;stChain=Promise.resolve();
+ // potongan dikirim berurutan agar urutan WebM tetap utuh
+ mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;stChain=stChain.then(async()=>{const buf=await e.data.arrayBuffer();if(stLive)window.dioverlayDesktop.streamData(buf)}).catch(()=>{})};
+ st.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>streamStop()));
+ mr.start(500);
+ toast('Stream dimulai');streamRefresh();
+}
+async function streamStop(){
+ if(!stLive)return;
+ stLive=false;
+ try{if(stMR&&stMR.state!=='inactive')stMR.stop()}catch(_){}
+ if(stCap)stCap.getTracks().forEach(t=>t.stop());
+ stMR=null;stCap=null;
+ try{await window.dioverlayDesktop.streamStop()}catch(_){}
+ toast('Stream dihentikan');streamRefresh();
+}
 async function openOutWin(kind,second){
  const u=location.href.split('#')[0]+'#output'+(kind?'-'+kind:'');let feat='width=1280,height=720';
  if(second){if('getScreenDetails' in window){try{const sd=await getScreenDetails();const others=sd.screens.filter(x=>x!==sd.currentScreen);const sc=others[kind==='key'?1:0]||others[0];if(sc)feat=`left=${sc.availLeft},top=${sc.availTop},width=${sc.availWidth},height=${sc.availHeight}`;else toast('Layar kedua tidak terdeteksi. Seret jendela ke layar tujuan lalu klik 2×.')}catch(e){toast('Akses layar ditolak. Seret jendela ke layar tujuan lalu klik 2×.')}}else toast('Browser ini belum bisa mendeteksi layar. Seret jendela ke layar tujuan lalu klik 2×.')}
@@ -1761,7 +1794,7 @@ const ACT={
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
  statimp:()=>$('#stIn').click(),
- tplimp:()=>$('#tplIn').click(),tpldel:a=>deleteTpl(a),recstart:()=>recStart(),recstop:()=>recStop(),
+ tplimp:()=>$('#tplIn').click(),tpldel:a=>deleteTpl(a),recstart:()=>recStart(),recstop:()=>recStop(),streamstart:()=>streamStart(),streamstop:()=>streamStop(),
  vidpause:()=>vidCtl('pause'),vidresume:()=>vidCtl('resume'),vidrestart:()=>vidCtl('seek',0),
  clipcue:(a)=>cueClip(a),clipplay:(a)=>playClip(a),clipdel:(a)=>delClip(a),clipnext:()=>cueNextClip(),
  openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
@@ -1872,6 +1905,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='feedSec'){S.feed.sec=Math.max(1,+e.target.value||5);save();if(feedT)feedStart();return}
  const t=e.target;
  if(t.id==='tplIn'){importTpl(t.files[0]);t.value='';return}
+ if(t.id==='stSrv'||t.id==='stKey'){S.stream={...(S.stream||{}),[t.id==='stSrv'?'server':'key']:t.value.trim()};save();return}
  if(t.dataset.tslot){setUserSlot(t.dataset.tslot,t.value);return}
  if(t.id==='pplSel'){if(t.value)selectPerson(t.value);return}
  if(t.id==='accC'){renderEditor();return}
@@ -2260,6 +2294,7 @@ const TRIG={
 ['MANIAC','SAVAGE','WIPEOUT','REPLAY'].forEach(k=>TRIG[k]=()=>bump(k+'!'));
 window.dioverlayTrigger=(action,payload={})=>{if(OUT)return false;const f=TRIG[String(action||'').toUpperCase().replace(/[^A-Z_]/g,'')];if(!f)return false;try{f(payload||{})}catch(e){console.warn(e);return false}return true};
 if(DESK&&!OUT&&window.dioverlayDesktop.onCmd)window.dioverlayDesktop.onCmd(m=>dioverlayTrigger(m.action,m.payload));
+if(DESK&&!OUT&&window.dioverlayDesktop.onStreamStatus)window.dioverlayDesktop.onStreamStatus(m=>{if(m&&m.state==='stopped'&&stLive){streamStop();toast('Stream terputus'+(m.error?': '+m.error.split('\n').pop().slice(0,140):''))}});
 
 /* ---------- start ---------- */
 if(OUT){
