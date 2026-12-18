@@ -150,6 +150,23 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
       return '202 PLAY OK\r\n';
     }
 
+    if (cmd === 'PAUSE' || cmd === 'RESUME') {
+      // PAUSE 1-3 · RESUME 1-3: jeda / lanjut klip yang sedang tayang di layer video
+      const at = parseLayer(tk[1]);
+      if (!at || at.channel !== 1 || SLOTS[at.layer - 1] !== 'video') return `404 ${cmd} ERROR\r\n`;
+      dispatch({ op: 'vidctl', layer: at.layer, action: cmd === 'PAUSE' ? 'pause' : 'resume' });
+      return `202 ${cmd} OK\r\n`;
+    }
+
+    if (cmd === 'SEEK') {
+      // SEEK 1-3 12.5 : lompat ke detik ke-12,5 pada klip yang sedang tayang
+      const at = parseLayer(tk[1]);
+      const sec = tk[2] === undefined || tk[2] === '' ? NaN : Number(tk[2]);
+      if (!at || at.channel !== 1 || SLOTS[at.layer - 1] !== 'video' || !Number.isFinite(sec) || sec < 0) return '404 SEEK ERROR\r\n';
+      dispatch({ op: 'vidctl', layer: at.layer, action: 'seek', sec });
+      return '202 SEEK OK\r\n';
+    }
+
     if (cmd === 'INVOKE') {
       // INVOKE 1-1 TAKE · INVOKE 1-1 BUMP "GOAL!" · INVOKE 1-1 GOAL_B
       const at = parseLayer(tk[1]);

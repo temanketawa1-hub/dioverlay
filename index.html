@@ -1180,8 +1180,8 @@ function isiHTML(id){
   case'es-draft':case'es-dmg':return SEL('m.e.genre','Genre',[['moba','MOBA 5v5 (MLBB)'],['fps','FPS taktis (Valorant / CS2)']],e.genre)+SEL('m.e.game','Game',[1,2,3,4,5,6,7].map(x=>'GAME '+x),e.game)+'<p class="note">Hero, ban dan damage memakai data roster contoh.</p>';
   case'es-mini':case'es-xray':return'<p class="note">Tidak ada isian. Warna mengikuti warna tim.</p>'+teamBlock();
   case'media-video':{const v=m.vid,cue=m.vidCue||{};
-   const rows=CLIPS.map(c=>{const live=v.src===c.src,cued=cue.id===c.id;return`<div class="prow${cued?' sel':''}"><span>${live?'● ':cued?'○ ':''}${esc(c.name)}</span><span>${B('clipcue',c.id,'Cue','xs')} ${B('clipplay',c.id,'▶ Tayang','xs')} ${B('clipdel',c.id,'✕','xs')}</span></div>`}).join('');
-   return`<label class="drop">+ Tambah video (bisa banyak, MP4 / WebM)<input type="file" accept="video/*" multiple data-file="vid"></label>${CLIPS.length?`<div class="cliplist">${rows}</div>${B('clipnext','','Cue klip berikutnya','xs')}`:'<p class="note">Belum ada klip. Tambah beberapa file untuk membuat playlist.</p>'}<label>Posisi</label>${posBtns('m.vid.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="10" max="100" data-bind="m.vid.size" data-num="1" value="${v.size}"></div><div class="g2" style="margin-top:8px"><label class="ck"><input type="checkbox" data-bind="m.vid.loop" ${v.loop?'checked':''}>Ulang (loop)</label><label class="ck"><input type="checkbox" data-bind="m.vid.mute" ${v.mute?'checked':''}>Tanpa suara</label></div>`}
+   const rows=CLIPS.map(c=>{const live=v.src===c.src,cued=cue.id===c.id;return`<div class="prow${cued?' sel':''}"><span>${live?'● ':cued?'○ ':''}${esc(c.name)}${cued&&window._clipReady===c.id?' · siap':''}</span><span>${B('clipcue',c.id,'Cue','xs')} ${B('clipplay',c.id,'▶ Tayang','xs')} ${B('clipdel',c.id,'✕','xs')}</span></div>`}).join('');
+   return`<label class="drop">+ Tambah video (bisa banyak, MP4 / WebM)<input type="file" accept="video/*" multiple data-file="vid"></label>${CLIPS.length?`<div class="cliplist">${rows}</div>${B('clipnext','','Cue klip berikutnya','xs')}<div class="g3" style="margin-top:6px">${B('vidpause','','⏸ Jeda','xs')}${B('vidresume','','▶ Lanjut','xs')}${B('vidrestart','','⏮ Awal','xs')}</div>`:'<p class="note">Belum ada klip. Tambah beberapa file untuk membuat playlist.</p>'}<label>Posisi</label>${posBtns('m.vid.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="10" max="100" data-bind="m.vid.size" data-num="1" value="${v.size}"></div><div class="g2" style="margin-top:8px"><label class="ck"><input type="checkbox" data-bind="m.vid.loop" ${v.loop?'checked':''}>Ulang (loop)</label><label class="ck"><input type="checkbox" data-bind="m.vid.mute" ${v.mute?'checked':''}>Tanpa suara</label></div>`}
   case'media-img':{const v=m.img;return`<label class="drop">${v.src?'✓ Gambar terpasang · ganti':'+ Pilih gambar (PNG transparan cocok)'}<input type="file" accept="image/*" data-file="img"></label><label>Posisi</label>${posBtns('m.img.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="5" max="100" data-bind="m.img.size" data-num="1" value="${v.size}"></div>`}
   case'cam':return camBlock(false);
  }
@@ -1670,6 +1670,7 @@ const ACT={
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
  statimp:()=>$('#stIn').click(),
+ vidpause:()=>vidCtl('pause'),vidresume:()=>vidCtl('resume'),vidrestart:()=>vidCtl('seek',0),
  clipcue:(a)=>cueClip(a),clipplay:(a)=>playClip(a),clipdel:(a)=>delClip(a),clipnext:()=>cueNextClip(),
  openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
  fb:(a)=>{S.m.bump=a;bump(a);save()},
@@ -2047,7 +2048,7 @@ async function loadClips(){
 }
 function cueClip(id,silent){
  const c=CLIPS.find(x=>x.id===id);if(!c)return;
- M().vidCue={id:c.id,name:c.name};save();renderEditor();
+ M().vidCue={id:c.id,name:c.name};save();preloadClip(c);renderEditor();
  if(!silent)toast('Cue: '+c.name);
 }
 function playClip(id){
@@ -2055,6 +2056,28 @@ function playClip(id){
  const v=M().vid;v.src=c.src;v.name=c.name;M().vidCue={id:c.id,name:c.name};
  putLive('media-video');renderEditor();renderPreview();toast('Tayang: '+c.name);
  return true;
+}
+// Kontrol klip yang sedang tayang: jeda, lanjut, lompat. Dipakai tombol panel dan AMCP PAUSE/RESUME/SEEK.
+function vidCtl(a,sec){
+ const vs=[...document.querySelectorAll('#pgmL video[data-src]')];
+ if(!vs.length){toast('Tidak ada klip yang sedang tayang');return false}
+ vs.forEach(v=>{
+  if(a==='pause')v.pause();
+  else if(a==='resume')v.play().catch(()=>{});
+  else if(a==='seek'&&Number.isFinite(sec))v.currentTime=Math.max(0,sec);
+ });
+ return true;
+}
+// Preload klip cue ke elemen tersembunyi, supaya siap diputar saat Tayang
+let clipPre=null;
+function preloadClip(c){
+ if(!c)return;
+ if(!clipPre){
+  clipPre=document.createElement('video');clipPre.muted=true;clipPre.preload='auto';clipPre.style.display='none';
+  clipPre.addEventListener('canplay',()=>{window._clipReady=clipPre.dataset.id||null;renderEditor()});
+  document.body.appendChild(clipPre);
+ }
+ window._clipReady=null;clipPre.dataset.id=c.id;clipPre.src=c.src;clipPre.load();
 }
 function cueNextClip(){
  if(!CLIPS.length){toast('Belum ada klip');return}
@@ -2097,6 +2120,7 @@ function amcpRun(p){
  if(op==='clearall')return clearAll();
  if(op==='next')return cueNext();
  if(op==='invoke'){const f=TRIG[p.fn];if(!f){toast('AMCP: fungsi '+p.fn+' tidak dikenal');return}f({text:p.text,team:p.text});return}
+ if(op==='vidctl'){vidCtl(p.action,p.sec);return}
  if(op==='cue'){const c=clipByName(p.name);if(!c){toast('AMCP: klip "'+p.name+'" belum ada di pustaka');return}cueClip(c.id,true);return}
  if(op==='clip'){
   const c=p.name?clipByName(p.name):(M().vidCue?CLIPS.find(x=>x.id===M().vidCue.id):null);
