@@ -1,5 +1,5 @@
 // Dioverlay Desktop: controller + output engine (NDI, DeckLink SDI, HDMI display)
-const { app, BrowserWindow, ipcMain, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, session, desktopCapturer } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -112,6 +112,17 @@ const amcp = createAmcp({
 });
 
 app.whenReady().then(async () => {
+  // Rekam output (tombol di drawer Output): pilih jendela "Dioverlay Output", kalau tidak ada pakai layar utama.
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    try {
+      const sources = await desktopCapturer.getSources({ types: ['window', 'screen'] });
+      const pick = sources.find(s => /Dioverlay Output/i.test(s.name)) || sources.find(s => s.id.startsWith('screen:')) || sources[0];
+      callback(pick ? { video: pick, audio: 'loopback' } : {});
+    } catch (e) {
+      console.error('Rekam: gagal memilih sumber', e.message);
+      callback({});
+    }
+  });
   try { await startServer(); } catch (e) { console.error('Server gagal', e); }
   try { await amcp.start(); console.log('AMCP aktif di port', AMCP_PORT); } catch (e) { console.error('AMCP gagal', e.message); }
   ctrl = new BrowserWindow({

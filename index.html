@@ -798,7 +798,7 @@ const DEF={
  scenes:null,program:{},
  m:{mode:'umum',auto:true,roster:ROSTER,team:'h',ek:'h',evp:0,svo:0,svi:11,poss:55,stats:{h:{sh:0,on:0,co:0,fo:0,xg:0},a:{sh:0,on:0,co:0,fo:0,xg:0}},anMode:'stat',mom:[],fmt:'4-3-3',fsMode:'formasi',varCat:'Possible Penalty',varDec:'Pengecekan sedang berlangsung',ref:'glt',ar:{wall:0,carpet:0,spot:0,tag:0,safe:0,mini:0},arSpon:'SPONSOR',card:{k:'h',i:9},log:[],scorer:null,
   e:{genre:'moba',bo:3,game:'GAME 1',wins:{h:0,a:0},gold:{h:25.1,a:34.5},obj:{h:{t:1,u:0,l:0},a:{t:2,u:1,l:1}},cam:{h:4,a:4},team:'h',badge:'WEC 26',day:'DAY 1',round:'UB ROUND 1',casters:'CONIS & NEVINNE',spon:'ZENTARA',turret:'GOLDEN TURRET',title:'MOBILE LEGENDS',sub:'WEC26 BANTEN',flagH:'🇹🇷',flagA:'🇮🇩',streak:0,data:EDATA},
-  vid:{pos:'tr',size:35,loop:true,mute:true,src:null,name:''},vidCue:null,img:{pos:'tr',size:25,src:null},stinger:null,bump:'REPLAY',camRes:'720'}
+  vid:{pos:'tr',size:35,loop:true,mute:false,volume:100,src:null,name:''},vidCue:null,img:{pos:'tr',size:25,src:null},stinger:null,bump:'REPLAY',camRes:'720'}
 };
 DEF.m.mom=Array.from({length:18},(_,i)=>+(Math.sin(i*1.3+1)*.6).toFixed(2));
 DEF.scenes=[
@@ -925,7 +925,7 @@ function dep(tpl){
   case'es-mini':case'es-xray':return[d.colorA,d.colorB];
   case'sp-an':return[base,m.anMode,m.team,m.stats,m.poss,m.mom,m.roster,m.anMode==='xg'?[d.scoreA,d.scoreB,d.clock]:0];
   case'sp-ar':return[d.colorA,d.colorB,m.ar,m.arSpon,m.roster.h[9]];
-  case'media-video':return[m.vid];
+  case'media-video':return[{...m.vid,volume:undefined}];
   case'media-img':return[m.img];
   case'cam':{const s=STREAMS().pgm;return[s&&s.id]}
  }
@@ -940,9 +940,12 @@ function layerHTML(L,anim){
  const bm=BLEND_CSS[st.blend]?`mix-blend-mode:${BLEND_CSS[st.blend]};`:'',cf=st.color?`filter:brightness(${cnum(st.color.brightness,1)}) contrast(${cnum(st.color.contrast,1)}) saturate(${cnum(st.color.saturation,1)});`:'';
  return`<div class="pos" style="${pos};opacity:${st.opacity/100};${bm}${cf}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,data,st)}</div></div>`;
 }
+const vidVol=()=>{const x=+(S.m&&S.m.vid&&S.m.vid.volume);return Number.isFinite(x)?Math.min(100,Math.max(0,x))/100:1};
+// Volume klip diterapkan langsung tanpa memulai ulang video. Pratinjau controller selalu bisu agar tidak dobel dengan output.
+function applyVidVolume(){const v=vidVol();document.querySelectorAll('video[data-src]').forEach(el=>{el.volume=v;if(!OUT)el.muted=true})}
 function hydrate(n){
  n.querySelectorAll('video[data-cam]').forEach(v=>{const s=STREAMS()[v.dataset.cam];if(s&&v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{})}});
- n.querySelectorAll('video[data-src]').forEach(v=>{if(!v.src){v.src=v.dataset.src;v.currentTime=0;v.play().catch(()=>{});v.onended=()=>{if(!v.loop&&!OUT&&n.closest('#pgm'))clearSlot('video')}}});
+ n.querySelectorAll('video[data-src]').forEach(v=>{v.volume=vidVol();if(!OUT)v.muted=true;if(!v.src){v.src=v.dataset.src;v.currentTime=0;v.play().catch(()=>{});v.onended=()=>{if(!v.loop&&!OUT&&n.closest('#pgm'))clearSlot('video')}}});
 }
 const zOf=s=>SLOTS.indexOf(s)+1;
 function renderer(el,animated,isPreview){
@@ -1015,7 +1018,7 @@ const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 function renderPreview(){const p={};p[T[S.tpl].slot]=prvLayer();pvR(p);$('#pvwName').textContent=T[S.tpl].name}
 function renderProgram(){
  if(window._silentPgm)return; // sedang mengubah channel AMCP 2..4 (lihat onChan)
- pgR(S.program);if(outR)outR(S.program);
+ pgR(S.program);if(outR)outR(S.program);applyVidVolume();
  const on=SLOTS.filter(s=>S.program[s]&&T[S.program[s].tpl]),n=on.length;
  $('#air').className='air'+(n?' live':'');$('#air').textContent=n?'ON AIR':'OFF AIR';
  $('#pgm').classList.toggle('live',!!n);
@@ -1245,7 +1248,7 @@ function isiHTML(id){
   case'es-mini':case'es-xray':return'<p class="note">Tidak ada isian. Warna mengikuti warna tim.</p>'+teamBlock();
   case'media-video':{const v=m.vid,cue=m.vidCue||{};
    const rows=CLIPS.map(c=>{const live=v.src===c.src,cued=cue.id===c.id;return`<div class="prow${cued?' sel':''}"><span>${live?'● ':cued?'○ ':''}${esc(c.name)}${cued&&window._clipReady===c.id?' · siap':''}</span><span>${B('clipcue',c.id,'Cue','xs')} ${B('clipplay',c.id,'▶ Tayang','xs')} ${B('clipdel',c.id,'✕','xs')}</span></div>`}).join('');
-   return`<label class="drop">+ Tambah video (bisa banyak, MP4 / WebM)<input type="file" accept="video/*" multiple data-file="vid"></label>${CLIPS.length?`<div class="cliplist">${rows}</div>${B('clipnext','','Cue klip berikutnya','xs')}<div class="g3" style="margin-top:6px">${B('vidpause','','⏸ Jeda','xs')}${B('vidresume','','▶ Lanjut','xs')}${B('vidrestart','','⏮ Awal','xs')}</div>`:'<p class="note">Belum ada klip. Tambah beberapa file untuk membuat playlist.</p>'}<label>Posisi</label>${posBtns('m.vid.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="10" max="100" data-bind="m.vid.size" data-num="1" value="${v.size}"></div><div class="g2" style="margin-top:8px"><label class="ck"><input type="checkbox" data-bind="m.vid.loop" ${v.loop?'checked':''}>Ulang (loop)</label><label class="ck"><input type="checkbox" data-bind="m.vid.mute" ${v.mute?'checked':''}>Tanpa suara</label></div>`}
+   return`<label class="drop">+ Tambah video (bisa banyak, MP4 / WebM)<input type="file" accept="video/*" multiple data-file="vid"></label>${CLIPS.length?`<div class="cliplist">${rows}</div>${B('clipnext','','Cue klip berikutnya','xs')}<div class="g3" style="margin-top:6px">${B('vidpause','','⏸ Jeda','xs')}${B('vidresume','','▶ Lanjut','xs')}${B('vidrestart','','⏮ Awal','xs')}</div>`:'<p class="note">Belum ada klip. Tambah beberapa file untuk membuat playlist.</p>'}<label>Posisi</label>${posBtns('m.vid.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="10" max="100" data-bind="m.vid.size" data-num="1" value="${v.size}"></div><div class="g2" style="margin-top:8px"><label class="ck"><input type="checkbox" data-bind="m.vid.loop" ${v.loop?'checked':''}>Ulang (loop)</label><label class="ck"><input type="checkbox" data-bind="m.vid.mute" ${v.mute?'checked':''}>Tanpa suara</label></div><label style="margin-top:10px">Volume suara klip: ${v.volume==null?100:Math.round(+v.volume)}%</label><div class="range"><input type="range" min="0" max="100" data-bind="m.vid.volume" data-num="1" value="${v.volume==null?100:+v.volume}"></div>`}
   case'media-img':{const v=m.img;return`<label class="drop">${v.src?'✓ Gambar terpasang · ganti':'+ Pilih gambar (PNG transparan cocok)'}<input type="file" accept="image/*" data-file="img"></label><label>Posisi</label>${posBtns('m.img.pos',v.pos)}<label>Ukuran: ${v.size}%</label><div class="range"><input type="range" min="5" max="100" data-bind="m.img.size" data-num="1" value="${v.size}"></div>`}
   case'cam':return camBlock(false);
  }
@@ -1624,6 +1627,7 @@ function openDr(v){
   ${card(5,'Browser Source transparan','Langsung transparan di OBS, vMix, Streamlabs atau Wirecast, tanpa key.',url(base)+B('outwin','','↗ Buka Output Window','xs'))}
   ${card(6,'Kamera virtual ke Zoom / Meet / Teams','Grafis tampil di rapat online: masukkan Browser Source di atas ke OBS bersama kamera, lalu klik Start Virtual Camera dan pilih OBS Virtual Camera di Zoom.','')}
   ${card(7,'Channel 2 AMCP','Program terpisah untuk perintah AMCP channel 2 (CG 2-17 PLAY …). Buka output ini lalu masukkan sebagai Browser Source atau Fill terpisah.',B('outch2','','↗ Buka Output Channel 2','xs'))}
+  ${card(8,'Rekam output ke file','Rekam jendela Output (grafis dan suara klip) ke file WebM di komputer. Di aplikasi desktop, perekaman otomatis mengambil jendela "Dioverlay Output". Di browser, pilih tab, jendela, atau layar saat diminta.',recMR?B('recstop','','■ Stop &amp; simpan','red'):B('recstart','','● Mulai rekam','gold'))}
   <p class="note">Jalur 1 dan 4 membuka jendela tepat di layar kedua/ketiga (Chrome atau Edge, izinkan akses layar). Klik 2× jendela itu untuk layar penuh. Controller harus tetap terbuka.</p>`;
  if(DESK)renderDesk();
  }else if(v==='proj'){
@@ -1674,6 +1678,29 @@ async function deskStart(a){
  deskMsg='Memulai…';renderDesk();
  const r=await window.dioverlayDesktop.start(cfg);deskMsg=r.ok?'Aktif: '+r.label:'Gagal: '+r.error;toast(deskMsg);setTimeout(syncState,800);renderDesk(true);
 }
+/* ---------- rekam output (WebM) ---------- */
+let recMR=null,recStreamX=null,recChunks=[];
+function recRefresh(){if($('#drT')&&$('#drT').textContent==='Jalur output')openDr('output')}
+async function recStart(){
+ if(recMR)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||!window.MediaRecorder)return toast('Browser ini belum bisa merekam layar');
+ let st;
+ try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true})}catch(e){toast('Rekam dibatalkan');return}
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ let mr;try{mr=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8000000}:{})}catch(e){st.getTracks().forEach(t=>t.stop());toast('Rekam tidak didukung di browser ini');return}
+ recChunks=[];recStreamX=st;recMR=mr;
+ mr.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+ mr.onstop=()=>{
+  const blob=new Blob(recChunks,{type:'video/webm'});recChunks=[];
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dioverlay-rekam-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+  if(recStreamX)recStreamX.getTracks().forEach(t=>t.stop());
+  recMR=null;recStreamX=null;toast('Rekaman disimpan');recRefresh();
+ };
+ st.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>recStop()));
+ mr.start(1000);toast('Rekam dimulai');recRefresh();
+}
+function recStop(){if(recMR&&recMR.state!=='inactive')recMR.stop()}
 async function openOutWin(kind,second){
  const u=location.href.split('#')[0]+'#output'+(kind?'-'+kind:'');let feat='width=1280,height=720';
  if(second){if('getScreenDetails' in window){try{const sd=await getScreenDetails();const others=sd.screens.filter(x=>x!==sd.currentScreen);const sc=others[kind==='key'?1:0]||others[0];if(sc)feat=`left=${sc.availLeft},top=${sc.availTop},width=${sc.availWidth},height=${sc.availHeight}`;else toast('Layar kedua tidak terdeteksi. Seret jendela ke layar tujuan lalu klik 2×.')}catch(e){toast('Akses layar ditolak. Seret jendela ke layar tujuan lalu klik 2×.')}}else toast('Browser ini belum bisa mendeteksi layar. Seret jendela ke layar tujuan lalu klik 2×.')}
@@ -1734,7 +1761,7 @@ const ACT={
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
  statimp:()=>$('#stIn').click(),
- tplimp:()=>$('#tplIn').click(),tpldel:a=>deleteTpl(a),
+ tplimp:()=>$('#tplIn').click(),tpldel:a=>deleteTpl(a),recstart:()=>recStart(),recstop:()=>recStop(),
  vidpause:()=>vidCtl('pause'),vidresume:()=>vidCtl('resume'),vidrestart:()=>vidCtl('seek',0),
  clipcue:(a)=>cueClip(a),clipplay:(a)=>playClip(a),clipdel:(a)=>delClip(a),clipnext:()=>cueNextClip(),
  openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
@@ -2187,7 +2214,7 @@ function amcpRun(p){
  if(op==='clearall')return clearAll();
  if(op==='next')return cueNext();
  if(op==='invoke'){const f=TRIG[p.fn];if(!f){toast('AMCP: fungsi '+p.fn+' tidak dikenal');return}f({text:p.text,team:p.text});return}
- if(op==='vidctl'){vidCtl(p.action,p.sec);return}
+ if(op==='vidctl'){if(p.action==='volume'){M().vid.volume=Math.round(Math.min(1,Math.max(0,+p.value||0))*100);renderProgram();return}vidCtl(p.action,p.sec);return}
  if(op==='cue'){const c=clipByName(p.name);if(!c){toast('AMCP: klip "'+p.name+'" belum ada di pustaka');return}cueClip(c.id,true);return}
  if(op==='clip'){
   const c=p.name?clipByName(p.name):(M().vidCue?CLIPS.find(x=>x.id===M().vidCue.id):null);
@@ -2243,7 +2270,7 @@ if(OUT){
  addEventListener('dblclick',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
  if(window.opener){const h=document.createElement('div');h.className='outhint';h.textContent='Klik 2× untuk layar penuh'+(ok?' · '+ok.toUpperCase():'');document.body.appendChild(h);setTimeout(()=>h.remove(),4500)}
  outR=renderer($('#outL'),true);outR(outProg());
- const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;userTpls().forEach(regUserTpl);outR(outProg())}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;userTpls().forEach(regUserTpl);outR(outProg());applyVidVolume()}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
  const viaSrv=/^https?:$/.test(location.protocol)&&location.port==='7070'&&!location.search.includes('local')&&!window.opener;
  if(viaSrv){const es=new EventSource('/events');es.onmessage=ev=>{try{onMsg(JSON.parse(ev.data))}catch(_){}}}
  else if(bc)bc.onmessage=ev=>onMsg(ev.data);

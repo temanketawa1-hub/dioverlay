@@ -202,6 +202,14 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
         dispatch({ op: 'mixer', layer, clear: true });
         return '202 MIXER CLEAR OK\r\n';
       }
+      // MIXER 3 VOLUME 0.5 → volume klip pada layer video (0..1)
+      if (sub === 'VOLUME') {
+        const v = Number(tk[3]);
+        if (tk[3] === undefined || !(v >= 0 && v <= 1)) return '400 MIXER ERROR\r\n';
+        if (SLOTS[layer - 1] !== 'video') return '404 MIXER ERROR\r\n';
+        dispatch({ op: 'vidctl', action: 'volume', value: v });
+        return '202 MIXER VOLUME OK\r\n';
+      }
       // MIXER 1-17 BLEND MULTIPLY · MIXER 1-17 BRIGHTNESS 1.2 (0..3; juga CONTRAST, SATURATION)
       if (sub === 'BLEND') {
         const b = (tk[3] || '').toLowerCase();
