@@ -706,6 +706,9 @@ const CATS=[['all','All'],['lt','Lower Third'],['score','Scoreboard'],['sport','
 
 /* ---------- template HTML buatan sendiri (bisa dipanggil lewat CG ADD / PLAY) ---------- */
 const TPL_MAX=300000;
+// Mixer (AMCP MIXER BLEND / BRIGHTNESS / CONTRAST / SATURATION): nilai dibatasi dan blend lewat daftar aman.
+const BLEND_CSS={multiply:'multiply',screen:'screen',overlay:'overlay',add:'plus-lighter',lighten:'lighten',darken:'darken'};
+const cnum=(v,d)=>Number.isFinite(+v)?Math.min(3,Math.max(0,+v)):d;
 const tplSlug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'template';
 const userTpls=()=>(S&&Array.isArray(S.userTpl))?S.userTpl:[];
 const userTplOf=id=>userTpls().find(u=>u.id===id);
@@ -934,7 +937,8 @@ function layerHTML(L,anim){
  const org={left:'left',center:'center',right:'right'}[st.align]||'left';
  const pos=full?'inset:0':tk?`left:0;top:${st.y/19.2}cqw`:`left:${st.x/19.2}cqw;top:${st.y/19.2}cqw;transform:translateX(${ax}) scale(${st.scale/100});transform-origin:${org} top`;
  const a=safeCol(st.accent),data=t.custom?{...S.data,...L.data}:(t.live?S.data:L.data);
- return`<div class="pos" style="${pos};opacity:${st.opacity/100}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,data,st)}</div></div>`;
+ const bm=BLEND_CSS[st.blend]?`mix-blend-mode:${BLEND_CSS[st.blend]};`:'',cf=st.color?`filter:brightness(${cnum(st.color.brightness,1)}) contrast(${cnum(st.color.contrast,1)}) saturate(${cnum(st.color.saturation,1)});`:'';
+ return`<div class="pos" style="${pos};opacity:${st.opacity/100};${bm}${cf}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,data,st)}</div></div>`;
 }
 function hydrate(n){
  n.querySelectorAll('video[data-cam]').forEach(v=>{const s=STREAMS()[v.dataset.cam];if(s&&v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{})}});
@@ -2198,6 +2202,8 @@ function amcpRun(p){
   let st=p.clear?modStyle(L.tpl):{...L.style};
   if(p.opacity!=null)st.opacity=p.opacity;
   if(p.fill){st.x=p.fill.x;st.y=p.fill.y;st.scale=p.fill.scale}
+  if(p.blend)st.blend=p.blend;
+  if(p.color)st.color={brightness:1,contrast:1,saturation:1,...(st.color||{}),...p.color};
   S.program={...S.program,[slot]:{...L,style:st}};renderProgram();return;
  }
  if(op==='update'){

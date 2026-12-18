@@ -36,6 +36,9 @@ function tokenize(line) {
 }
 
 // Data template: JSON {"name":"Budi"} atau XML CasparCG <data id="name" value="Budi"/>.
+// Blend mode mixer yang diizinkan (sesuai CasparCG BLEND).
+const BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'add', 'lighten', 'darken'];
+
 function parseData(raw) {
   if (!raw) return {};
   const t = raw.trim();
@@ -198,6 +201,19 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
       if (sub === 'CLEAR') {
         dispatch({ op: 'mixer', layer, clear: true });
         return '202 MIXER CLEAR OK\r\n';
+      }
+      // MIXER 1-17 BLEND MULTIPLY · MIXER 1-17 BRIGHTNESS 1.2 (0..3; juga CONTRAST, SATURATION)
+      if (sub === 'BLEND') {
+        const b = (tk[3] || '').toLowerCase();
+        if (!BLENDS.includes(b)) return '400 MIXER ERROR\r\n';
+        dispatch({ op: 'mixer', layer, blend: b });
+        return '202 MIXER BLEND OK\r\n';
+      }
+      if (['BRIGHTNESS', 'CONTRAST', 'SATURATION'].includes(sub)) {
+        const v = Number(tk[3]);
+        if (tk[3] === undefined || !(v >= 0 && v <= 3)) return '400 MIXER ERROR\r\n';
+        dispatch({ op: 'mixer', layer, color: { [sub.toLowerCase()]: v } });
+        return `202 MIXER ${sub} OK\r\n`;
       }
       return '400 MIXER ERROR\r\n';
     }
