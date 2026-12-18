@@ -2012,13 +2012,38 @@ if(navigator.mediaDevices)navigator.mediaDevices.ondevicechange=()=>inAutoScan(f
 let CLIPS=[];
 const clipBase=v=>String(v||'').split(/[\\/]/).pop().toLowerCase();
 const clipByName=n=>CLIPS.find(c=>clipBase(c.name)===clipBase(n))||null;
+// Penyimpanan file klip di browser (IndexedDB) supaya playlist tetap ada setelah reload
+const CLIPDB={
+ db:null,
+ open(){if(this.db)return Promise.resolve(this.db);return new Promise((ok,no)=>{const r=indexedDB.open('dioverlay-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;ok(this.db)};r.onerror=()=>no(r.error)})},
+ async tx(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('clips',mode);const req=fn(t.objectStore('clips'));t.oncomplete=()=>ok(req?req.result:undefined);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
+ put:rec=>CLIPDB.tx('readwrite',st=>st.put(rec)),
+ del:id=>CLIPDB.tx('readwrite',st=>st.delete(id)),
+ all:()=>CLIPDB.tx('readonly',st=>st.getAll())
+};
 function clipAdd(files){
  const list=[...files].filter(f=>f.type.startsWith('video')||/\.(mp4|webm|mov|mkv)$/i.test(f.name));
  if(!list.length){toast('Pilih file video (MP4 / WebM)');return}
  const first=CLIPS.length;
- list.forEach(f=>CLIPS.push({id:uid(),name:f.name,src:URL.createObjectURL(f)}));
+ list.forEach(f=>{
+  const id=uid(),t=Date.now()+CLIPS.length;
+  CLIPS.push({id,name:f.name,src:URL.createObjectURL(f)});
+  CLIPDB.put({id,name:f.name,t,blob:f}).catch(()=>toast('Browser tidak bisa menyimpan klip. Klip hanya ada selama sesi ini.'));
+ });
  if(!M().vidCue)cueClip(CLIPS[first].id,true);
  renderEditor();toast(list.length+' klip ditambahkan');
+}
+// Dipanggil saat aplikasi dibuka: muat ulang pustaka dan pulihkan klip yang sedang tayang
+async function loadClips(){
+ let recs=[];
+ try{recs=(await CLIPDB.all())||[]}catch(e){return}
+ recs.sort((a,b)=>(a.t||0)-(b.t||0));
+ const have=new Set(CLIPS.map(c=>c.id));
+ recs.forEach(r=>{if(r.blob&&!have.has(r.id))CLIPS.push({id:r.id,name:r.name,src:URL.createObjectURL(r.blob)})});
+ if(M().vidCue&&!CLIPS.some(c=>c.id===M().vidCue.id))M().vidCue=null;
+ const v=M().vid;
+ if(!v.src&&v.name){const c=clipByName(v.name);if(c){v.src=c.src;if(onAir('media-video'))renderProgram()}}
+ renderEditor();renderPreview();
 }
 function cueClip(id,silent){
  const c=CLIPS.find(x=>x.id===id);if(!c)return;
@@ -2039,6 +2064,7 @@ function cueNextClip(){
 function delClip(id){
  const i=CLIPS.findIndex(x=>x.id===id);if(i<0)return;
  const c=CLIPS[i];CLIPS.splice(i,1);
+ CLIPDB.del(id).catch(()=>{});
  if(M().vidCue&&M().vidCue.id===id)M().vidCue=null;
  if(M().vid.src!==c.src){try{URL.revokeObjectURL(c.src)}catch(_){}}
  save();renderEditor();toast('Klip dihapus');
@@ -2131,7 +2157,7 @@ if(OUT){
  if(!bc)addEventListener('storage',e=>{if(e.key===KEY){try{S=JSON.parse(e.newValue);outR(S.program)}catch(_){}}});
 }else{
  if(!bc)$('#syncV').textContent='lokal saja';
- applyBg();renderAll();renderProgram();requestAnimationFrame(perf);
+ applyBg();renderAll();renderProgram();requestAnimationFrame(perf);loadClips();
 }
 }
 </script>

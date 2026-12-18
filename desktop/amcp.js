@@ -143,7 +143,8 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
         if (!clipKnown(name)) return '404 PLAY ERROR\r\n';
       } else {
         const s = state();
-        if (!(s && s.S && s.S.m && s.S.m.vidCue)) return '404 PLAY ERROR\r\n';
+        const cue = s && s.S && s.S.m && s.S.m.vidCue;
+        if (!cue || !clipKnown(cue.name)) return '404 PLAY ERROR\r\n';
       }
       dispatch({ op: 'clip', layer: at.layer, name });
       return '202 PLAY OK\r\n';
