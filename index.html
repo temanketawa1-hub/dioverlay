@@ -648,6 +648,7 @@ body.out .outm .ex{display:none}
 <input type="file" id="rdIn" accept=".csv,.xlsx,.xls,.docx,.pptx,.pdf" hidden>
 <input type="file" id="lnIn" accept=".csv,.xlsx,.xls,.docx,.pdf" hidden>
 <input type="file" id="stIn" accept=".csv,.xlsx,.xls,.docx,.pdf" hidden>
+<input type="file" id="tplIn" accept=".html,.htm,text/html" hidden>
 
 
 <script>
@@ -702,6 +703,62 @@ const TPL=[
 ];
 const T=Object.fromEntries(TPL.map(t=>[t.id,t]));
 const CATS=[['all','All'],['lt','Lower Third'],['score','Scoreboard'],['sport','Sport'],['esports','Esports'],['full','Full Screen'],['ticker','Ticker'],['media','Media'],['bug','Logo']];
+
+/* ---------- template HTML buatan sendiri (bisa dipanggil lewat CG ADD / PLAY) ---------- */
+const TPL_MAX=300000;
+const tplSlug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'template';
+const userTpls=()=>(S&&Array.isArray(S.userTpl))?S.userTpl:[];
+const userTplOf=id=>userTpls().find(u=>u.id===id);
+const tplPH=h=>[...new Set([...String(h).matchAll(/\{\{\s*([A-Za-z_]\w*)\s*\}\}/g)].map(m=>m[1]))];
+function regUserTpl(u){if(!u||!u.id)return;T[u.id]={id:u.id,name:u.name,cat:'custom',slot:u.slot||'lt',custom:true,fix:true,def:{x:0,y:0,align:'left'},anim:'fade'}}
+// Isi {{kunci}} diganti nilai data (di-escape), dan window.DIO.data berisi semua data untuk skrip di dalam template.
+function userTplDoc(html,d){
+ const body=String(html||'').replace(/\{\{\s*([A-Za-z_]\w*)\s*\}\}/g,(_,k)=>esc(d[k]??''));
+ const tag='<script>window.DIO={data:'+JSON.stringify(d).replace(/</g,'\\u003c')+'};<\/script>';
+ return /<head[^>]*>/i.test(body)?body.replace(/<head[^>]*>/i,x=>x+tag):tag+body;
+}
+// Iframe tanpa akses ke penyimpanan controller (sandbox), hanya boleh menjalankan skrip.
+function userTplFrame(id,d){const u=userTplOf(id);return u?`<iframe class="utpl" title="${esc(u.name)}" sandbox="allow-scripts" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent" srcdoc="${esc(userTplDoc(u.html,d))}"></iframe>`:''}
+function customIsi(t){
+ const u=userTplOf(t.id),d=S.data,keys=tplPH(u.html);
+ return `<div><label>Tampil di layer</label><select data-tslot="${esc(t.id)}">${SLOTS.map(s=>`<option value="${s}" ${u.slot===s?'selected':''}>${esc(SLOTN[s])}</option>`).join('')}</select></div>`
+  +(keys.length?keys.map(k=>IN('data.'+k,k,d[k])).join(''):'<p class="note">Template ini belum punya kolom isian. Tulis {{nama}} di dalam HTML untuk membuat kolom.</p>')
+  +'<p class="note">Template HTML sendiri. Background sebaiknya transparan. Isi placeholder juga bisa diubah lewat CG UPDATE.</p>'
+  +`<div class="g2" style="margin-top:10px">${B('tplimp','','⇩ Ganti HTML','xs')}${B('tpldel',t.id,'Hapus template','xs red')}</div>`;
+}
+function setUserSlot(id,slot){
+ const u=userTplOf(id);if(!u||!SLOTS.includes(slot)||u.slot===slot)return;
+ const old=u.slot;u.slot=slot;regUserTpl(u);
+ const L=S.program[old];
+ if(L&&L.tpl===id){const p={...S.program};delete p[old];p[slot]=L;S.program=p;renderProgram()}
+ renderAll();
+}
+async function importTpl(f){
+ if(!f)return;
+ if(f.size>TPL_MAX)return toast('Template terlalu besar (maks 300 KB)');
+ const html=await f.text();
+ if(!/<[a-z!][\s\S]*>/i.test(html))return toast('File ini bukan HTML');
+ const name=f.name.replace(/\.html?$/i,'').trim()||'Template';
+ let id=tplSlug(name);
+ if(T[id]&&!T[id].custom)id='u-'+id;
+ const list=S.userTpl||(S.userTpl=[]);
+ const old=list.find(u=>u.id===id);
+ if(old){old.html=html;old.name=name}else list.push({id,name,html,slot:'lt'});
+ regUserTpl(userTplOf(id));
+ S.tpl=id;etab='isi';
+ renderAll();if(onAir(id))renderProgram();
+ syncState();
+ toast(old?'Template diperbarui: '+name:'Template ditambahkan: '+name);
+}
+function deleteTpl(id){
+ const u=userTplOf(id);if(!u)return;
+ if(!confirm('Hapus template "'+u.name+'"?'))return;
+ S.userTpl=userTpls().filter(x=>x.id!==id);
+ delete T[id];
+ const p={...S.program};for(const s of Object.keys(p))if(p[s]&&p[s].tpl===id)delete p[s];S.program=p;
+ if(S.tpl===id)S.tpl=GROUPS[M().mode][0][1][0];
+ renderAll();renderProgram();toast('Template dihapus');
+}
 const SLOTS=['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','cd','tod','img','epanel','full','bug'];
 const SLOTN={cam:'Kamera',ar:'AR',video:'Video',ear:'X-Ray',emini:'Minimap',ehud:'HUD',ecam:'Player Cam',etop:'Top Bar',score:'Scoreboard',stat:'Stat',panel:'Lineup',an:'Analitik',card:'Kartu',var:'VAR',ref:'Wasit',ewp:'Win %',lt:'Lower Third',ticker:'Ticker',cd:'Countdown',tod:'Jam',img:'Gambar',epanel:'Panel Esports',full:'Full Screen',bug:'Logo'};
 const ACC=['#aeb6c2','#f2f2f2','#6b7280','#e5383b','#2f80ed','#16a34a'];
@@ -755,6 +812,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const mergeM=(m)=>{const d=clone(DEF.m);if(!m)return d;const r={...d,...m};r.e={...d.e,...(m.e||{})};r.vid={...d.vid,...(m.vid||{}),src:null};r.img={...d.img,...(m.img||{})};r.ar={...d.ar,...(m.ar||{})};r.stinger=null;return r};
 const normS=x=>(!x||!x.data)?clone(DEF):{...clone(DEF),...x,data:{...DEF.data,...x.data},style:{...DEF.style,...x.style},m:mergeM(x.m),open:{...DEF.open,...(x.open||{})},midi:{...(x.midi||{})},feed:{...DEF.feed,...(x.feed||{})}};
 S=normS(S);
+userTpls().forEach(regUserTpl);
 if(!OUT){const p={...S.program};delete p.video;delete p.cam;S.program=p}
 let saveT;
 const save=()=>{if(OUT)return;clearTimeout(saveT);saveT=setTimeout(()=>{const c={...S,m:{...S.m,vid:{...S.m.vid,src:null},stinger:null}};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){try{c.bg='studio';c.m={...c.m,img:{...c.m.img,src:null}};localStorage.setItem(KEY,JSON.stringify(c))}catch(_){}}},300)};
@@ -789,6 +847,7 @@ function gfxInner(tpl,d,st){
   case'countdown':return`<div class="cdw">${d.cdLabel?`<small>${esc(d.cdLabel)}</small>`:''}<b data-cdto="${cdTarget(d)}" data-cdend="${esc(d.cdEnd||'')}">${esc(cdText(d))}</b></div>`;
   case'clock-tod':return`<div class="tod"><b data-tod="${d.todSec?1:0}">${todText(!!d.todSec)}</b>${d.todLabel?`<small>${esc(d.todLabel)}</small>`:''}</div>`;
  }
+ if(T[tpl]&&T[tpl].custom)return userTplFrame(tpl,d);
  return liveInner(tpl);
 }
 
@@ -874,7 +933,7 @@ function layerHTML(L,anim){
  const ax={left:'0',center:'-50%',right:'-100%'}[st.align]||'0';
  const org={left:'left',center:'center',right:'right'}[st.align]||'left';
  const pos=full?'inset:0':tk?`left:0;top:${st.y/19.2}cqw`:`left:${st.x/19.2}cqw;top:${st.y/19.2}cqw;transform:translateX(${ax}) scale(${st.scale/100});transform-origin:${org} top`;
- const a=safeCol(st.accent),data=t.live?S.data:L.data;
+ const a=safeCol(st.accent),data=t.custom?{...S.data,...L.data}:(t.live?S.data:L.data);
  return`<div class="pos" style="${pos};opacity:${st.opacity/100}"><div class="g ${anim}" style="--d:${st.dur}ms;--a:${a};--a2:${shade(a,.25)};${full?'position:absolute;inset:0':''}">${gfxInner(L.tpl,data,st)}</div></div>`;
 }
 function hydrate(n){
@@ -945,7 +1004,7 @@ let outR=null;
 let bc=null;try{bc=new BroadcastChannel('dioverlay')}catch(e){}
 let outWin=null;
 const DESK=!!window.dioverlayDesktop;let syncT=null,syncQ=null;
-function srvPost(o){if(!DESK)return;if(!o.fx){o.tpls=Object.keys(T);o.clips=CLIPS.map(c=>c.name)}const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
+function srvPost(o){if(!DESK)return;if(!o.fx){o.tpls=[...Object.keys(T),...Object.values(T).filter(t=>t.custom).map(t=>t.name)];o.clips=CLIPS.map(c=>c.name)}const send=x=>{try{fetch('/sync',{method:'POST',body:JSON.stringify(x)}).catch(()=>{})}catch(_){}};if(o.fx){send(o);return}syncQ=o;if(!syncT)syncT=setTimeout(()=>{syncT=null;send(syncQ)},80)}
 function post(o){if(OUT)return;srvPost(o);try{bc&&bc.postMessage(o)}catch(e){try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(_){}}}
 const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
@@ -1051,7 +1110,7 @@ const SEL=(path,label,opts,cur,num)=>`<div><label>${label}</label><select data-b
 const teamSw=(path,cur)=>`<div class="g2">${['h','a'].map(k=>`<button class="btn sm ${cur===k?'sel':''}" data-act="set" data-a="${path}=${k}">${esc(TC(k))}</button>`).join('')}</div>`;
 const posBtns=(path,cur)=>`<div class="g3">${[['tl','Kiri atas'],['tr','Kanan atas'],['c','Tengah'],['bl','Kiri bawah'],['br','Kanan bawah'],['full','Layar penuh']].map(([k,n])=>`<button class="btn xs ${cur===k?'sel':''}" data-act="set" data-a="${path}=${k}">${n}</button>`).join('')}</div>`;
 const swatches=()=>`<div class="sw">${ACC.map(c=>`<button data-acc="${c}" class="${S.style.accent===c?'on':''}" style="background:${c}" aria-label="Aksen ${c}"></button>`).join('')}<input type="color" id="accC" value="${esc(S.style.accent)}" aria-label="Warna aksen bebas"></div>`;
-const modeIds=()=>[...new Set(GROUPS[M().mode].flatMap(g=>g[1]))];
+const modeIds=()=>[...new Set([...GROUPS[M().mode].flatMap(g=>g[1]),...userTpls().map(u=>u.id)])];
 const keepScroll=(el,fn)=>{const t=el.scrollTop;fn();el.scrollTop=t};
 
 /* ---------- 1. left: graphics / people / scenes ---------- */
@@ -1063,7 +1122,8 @@ function renderLeft(){
  if(ltab==='gfx'){
   h=`<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tq" placeholder="Cari grafis..." value="${esc(q)}" aria-label="Cari grafis"></div>`;
   if(q){const l=modeIds().filter(id=>T[id].name.toLowerCase().includes(q.toLowerCase()));h+=l.map(rowHTML).join('')||'<p class="note">Tidak ada grafis yang cocok di mode ini.</p>'}
-  else h+=GROUPS[M().mode].map(([n,ids])=>`<div class="grp">${esc(n)}</div>`+ids.map(rowHTML).join('')).join('');
+  else h+=GROUPS[M().mode].map(([n,ids])=>`<div class="grp">${esc(n)}</div>`+ids.map(rowHTML).join('')).join('')
+   +`<div class="grp">Template saya</div>`+userTpls().map(u=>rowHTML(u.id)).join('')+`<div class="g2" style="margin:8px 0 4px">${B('tplimp','','+ Impor template HTML','xs')}</div>`;
  }else if(ltab==='ppl'){
   const onName=S.program.lt&&S.program.lt.data.name;
   h=`<div class="g2" style="margin-bottom:10px">${B('addp','','+ Tambah')}${B('imp','','Impor')}</div>`+S.bank.map(p=>`<div class="pp ${p.id===S.bankSel?'on':''}" data-pid="${p.id}"><span class="av" style="background:${avColor(p.name)}">${esc(ini(p.name))}</span><div class="t"><b>${esc(p.name)}${onName===p.name?'<span class="live-dot">ON AIR</span>':''}</b><small>${esc(p.title)}</small></div><button class="play" data-go="${p.id}" aria-label="Langsung tayangkan ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></button></div>`).join('')+'<p class="sample">Klik nama untuk memuat ke lower third. Tombol ▶ langsung TAKE. Klik 2× untuk edit atau hapus.</p>';
@@ -1076,7 +1136,7 @@ function renderLeft(){
  if(ltab==='scn')h=`<button class="btn sm gold" data-act="rdimp" style="width:100%;margin-bottom:10px">⇩ Impor rundown (Excel / CSV)</button>`+h;
  if(ltab==='ppl'&&M().mode==='sport')h=`<div class="sbar"><b>Data pertandingan</b><small>Isi lineup dan skor live untuk grafis sepak bola.</small><button class="btn sm full" data-act="lnimp">⇩ Impor lineup (CSV / Excel)</button><button class="btn sm full" data-act="openlive">⚡ Atur data live (skor)</button></div>`+h;
  keepScroll(el,()=>{el.innerHTML=h});
- el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
+ el.querySelectorAll('[data-mini]').forEach(f=>{const id=f.dataset.mini,t=T[id];const st=t.fix?modStyle(id):{...S.style,...t.def,opacity:100,...(MINI[id]||MINI[t.cat]||{})};if(t.custom){f.innerHTML='<div class="layer" style="display:grid;place-items:center;color:#8a8f99;font:600 11px system-ui">HTML</div>';return}f.innerHTML=`<div class="layer">${layerHTML({tpl:id,data:S.data,style:st},'')}</div>`});
  el.querySelectorAll('[data-cmini]').forEach(f=>{const sc=S.scenes.find(x=>x.id===f.dataset.cmini);if(!sc)return;const t=T[sc.tpl];const st=t.fix?modStyle(sc.tpl):{...sc.style,...t.def,opacity:100,...(MINI[sc.tpl]||MINI[t.cat]||{})};f.innerHTML=`<div class="layer">${layerHTML({tpl:sc.tpl,data:sc.data,style:st},'')}</div>`});
 }
 
@@ -1146,7 +1206,7 @@ const camBlock=(pc)=>`${SEL('m.camRes','Resolusi kamera',[['480','480p (ringan)'
  <div class="g2" style="margin-top:8px">${pc?B('webcam','l','Webcam → kiri','xs')+B('webcam','r','Webcam → kanan','xs'):B('screen','','Tangkap layar')+B('camoff','','Matikan kamera','red')}</div>
  <p class="note">${esc(camMsg)} Kamera hanya bisa dipakai saat Dioverlay dibuka langsung dari alamat Vercel-nya.</p>`;
 function isiHTML(id){
- const m=M(),d=S.data,e=m.e,t=T[id];
+ const m=M(),d=S.data,e=m.e,t=T[id];if(t.custom)return customIsi(t);
  if(t.cat==='lt')return`${IN('data.name','Nama',d.name)}<div><label>Jabatan</label><input data-bind="data.title" list="jbl" value="${esc(d.title)}"><datalist id="jbl">${[...new Set(S.bank.map(p=>p.title))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   <label>Ambil dari daftar pembicara</label><select id="pplSel"><option value="">Pilih nama…</option>${S.bank.map(p=>`<option value="${p.id}">${esc(p.name)} · ${esc(p.title)}</option>`).join('')}</select>`;
  switch(id){
@@ -1670,6 +1730,7 @@ const ACT={
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
  statimp:()=>$('#stIn').click(),
+ tplimp:()=>$('#tplIn').click(),tpldel:a=>deleteTpl(a),
  vidpause:()=>vidCtl('pause'),vidresume:()=>vidCtl('resume'),vidrestart:()=>vidCtl('seek',0),
  clipcue:(a)=>cueClip(a),clipplay:(a)=>playClip(a),clipdel:(a)=>delClip(a),clipnext:()=>cueNextClip(),
  openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
@@ -1779,6 +1840,8 @@ document.addEventListener('change',e=>{
  if(e.target.id==='feedUrl'){S.feed.url=e.target.value.trim();save();return}
  if(e.target.id==='feedSec'){S.feed.sec=Math.max(1,+e.target.value||5);save();if(feedT)feedStart();return}
  const t=e.target;
+ if(t.id==='tplIn'){importTpl(t.files[0]);t.value='';return}
+ if(t.dataset.tslot){setUserSlot(t.dataset.tslot,t.value);return}
  if(t.id==='pplSel'){if(t.value)selectPerson(t.value);return}
  if(t.id==='accC'){renderEditor();return}
  if(t.id==='safeT'){S.safe=t.checked;applyBg();save();return}
@@ -2095,7 +2158,7 @@ function delClip(id){
 
 /* ---------- AMCP (protokol CasparCG) dari server AMCP di aplikasi desktop ---------- */
 const amcpSlot=n=>SLOTS[(+n)-1];
-function amcpTpl(name){const k=Object.keys(T).find(x=>x.toLowerCase()===String(name||'').toLowerCase());return k||null}
+function amcpTpl(name){const q=String(name||'').toLowerCase();const k=Object.keys(T).find(x=>x.toLowerCase()===q||(T[x].custom&&String(T[x].name).toLowerCase()===q));return k||null}
 // Channel AMCP 2..4: program terpisah di S.chans[n]. Fungsi renderProgram dibuat diam sementara,
 // lalu state channel itu disimpan dan dikirim ke desktop/output.
 function onChan(n,fn){
@@ -2174,7 +2237,7 @@ if(OUT){
  addEventListener('dblclick',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
  if(window.opener){const h=document.createElement('div');h.className='outhint';h.textContent='Klik 2× untuk layar penuh'+(ok?' · '+ok.toUpperCase():'');document.body.appendChild(h);setTimeout(()=>h.remove(),4500)}
  outR=renderer($('#outL'),true);outR(outProg());
- const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;outR(outProg())}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;userTpls().forEach(regUserTpl);outR(outProg())}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
  const viaSrv=/^https?:$/.test(location.protocol)&&location.port==='7070'&&!location.search.includes('local')&&!window.opener;
  if(viaSrv){const es=new EventSource('/events');es.onmessage=ev=>{try{onMsg(JSON.parse(ev.data))}catch(_){}}}
  else if(bc)bc.onmessage=ev=>onMsg(ev.data);
