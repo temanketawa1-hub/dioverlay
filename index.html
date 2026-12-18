@@ -1245,7 +1245,7 @@ function projHtml(){return `  <h3>Proyek</h3><p>Simpan semua pembicara, rundown,
   <div class="g2">${B('projsave','','💾 Simpan proyek (Ctrl+S)','gold')}<label class="drop" style="margin:0">📂 Buka proyek (Ctrl+O)<input type="file" accept=".json,application/json" data-file="proj" id="projIn"></label></div>
 `}
 /* ---------- input sources ---------- */
-function inputHtml(){return `<h3>Input otomatis</h3><div id="sigPanel" class="note">Mengecek input…</div><h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
+function inputHtml(){return `<div id="sigPanel" style="margin:4px 0 10px"></div><h3 id="bgSec">Latar monitor</h3><p>Video di belakang grafis pada monitor Preview dan Program, supaya operator melihat posisi grafis di atas gambar asli. Output tetap transparan.</p>
   <div class="srcs">
    <div class="src ${S.bgSrc==='capture'?'on':''}"><b>1 · Input kamera / capture card</b><small>Capture card HDMI/SDI, kamera USB, OBS Virtual Camera atau NDI Virtual Input yang terbaca di PC.</small>
     ${camList.length?`<select id="bgDev" aria-label="Pilih perangkat"><option value="">Pilih perangkat…</option>${camList.map((c,i)=>`<option value="${esc(c.deviceId)}" ${S.bgDev===c.deviceId?'selected':''}>${esc(c.label||'Perangkat '+(i+1))}</option>`).join('')}</select>`:''}
@@ -1436,11 +1436,19 @@ async function renderDesk(rescan){
    <label>Mode</label>
    <select id="capMode" aria-label="Mode"></select>
    <div class="g2" style="margin-top:8px">${B('capstart','','Mulai','gold')}${B('drescan','','Deteksi ulang','xs')}</div>
-   ${dkNote}
+   <div id="dkNote">${dkNote}</div>
   </div></div>
   <div class="oc"><div class="on">2</div><div><b>NDI</b><p>Kirim grafis sebagai sumber NDI ke jaringan.</p>${ndi}</div></div>
   <p class="note">${esc(deskMsg)}</p>`;
  capModeFill();
+ dkCrossCheck();
+}
+// Kartu yang dilihat sistem (driver WDM) — dipakai untuk cek silang kalau SDK output belum membacanya
+async function wdmNames(){try{const ds=await navigator.mediaDevices.enumerateDevices();return ds.filter(d=>d.kind==='videoinput'&&/decklink|blackmagic/i.test(d.label)).map(d=>d.label)}catch(e){return []}}
+async function dkCrossCheck(){
+ const n=$('#dkNote');if(!n||!deskInfo||deskInfo.devices.decklink.devices.length)return;
+ const names=await wdmNames();if(!names.length)return;
+ n.innerHTML=`<p class="note">Sistem melihat kartu <b>${esc([...new Set(names)].join(', '))}</b>, tapi aplikasi belum bisa membukanya untuk output. Pastikan Blackmagic Desktop Video versi terbaru terpasang, lalu klik Deteksi ulang.</p>`+(deskInfo.devices.decklink.diag&&deskInfo.devices.decklink.diag.length?`<p class="note" style="font-size:11px">Diagnosa: ${deskInfo.devices.decklink.diag.map(esc).join(' · ')}</p>`:'');
 }
 // Mode mengikuti kemampuan kartu dari SDK: Fill selalu ada, Fill + Key hanya jika kartu mendukung
 function capModeFill(){
@@ -1830,24 +1838,23 @@ function sigTick(){
    }catch(_){}
    w.status=w.luma<12?'dark':'signal';
   }
-  if(w.status==='signal'&&w.prev!=='signal')toast('Sinyal masuk: '+w.label);
-  if(w.status!=='signal'&&w.prev==='signal')toast('Sinyal hilang: '+w.label);
   w.prev=w.status;
  }
  renderInputLamps();
 }
 function renderInputLamps(){
  const ids=Object.keys(SIGW),errs=Object.keys(INERR);
-const sig=ids.map(id=>id+':'+SIGW[id].status).join('|')+'#'+errs.join('|');
- const sp0=document.getElementById('sigPanel');
- if(sig===lampSig&&(!sp0||sp0.dataset.sig===sig))return;lampSig=sig;
- const row=(name,ok,txt)=>`<div class="prow"><span class="lamp ${ok?'ok':'bad'}"></span><span style="flex:1">${esc(name)}</span><small class="note" style="margin:0">${txt}</small></div>`;
- const rows=ids.map(id=>{const w=SIGW[id];return row(w.label,w.status==='signal',w.status==='signal'?'Sinyal masuk':w.status==='dark'?'Video hitam':'Tidak ada sinyal')}).concat(errs.map(id=>row(INERR[id],false,'Tidak bisa dibuka')));
- const sp=document.getElementById('sigPanel');
- if(sp)sp.innerHTML=(rows.length?rows.join(''):'<p class="note">Belum ada kartu atau kamera yang diizinkan.</p>')+`<div style="margin-top:8px">${'<button class="btn sm" data-act="inscan">Deteksi ulang input</button>'}</div>`;
- if(sp)sp.dataset.sig=sig;
- const el=document.getElementById('inSig');
- if(el){const top=ids.slice(0,3).map(id=>{const w=SIGW[id];return `<span class="lamp ${w.status==='signal'?'ok':'bad'}"></span>${esc(w.label.slice(0,20))}`});el.innerHTML=top.length?top.join('<i></i>'):'<span class="lamp bad"></span>Input: belum ada'}
+ const sig=ids.map(id=>id+':'+SIGW[id].status).join('|')+'#'+errs.join('|');
+ const sp=document.getElementById('sigPanel');const el=document.getElementById('inSig');
+ if(sig===lampSig&&(!sp||sp.dataset.sig===sig))return;lampSig=sig;
+ const dot=(ok,name)=>`<span class="lamp ${ok?'ok':'bad'}" title="${esc(name)}"></span>`;
+ const dots=ids.map(id=>dot(SIGW[id].status==='signal',SIGW[id].label)).concat(errs.map(id=>dot(false,INERR[id])));
+ if(el)el.innerHTML=dots.join('');
+ if(sp){
+  const rows=ids.map(id=>{const w=SIGW[id];return `<div class="prow" style="padding:3px 0">${dot(w.status==='signal',w.label)}<small style="flex:1">${esc(w.label)}</small><small class="note" style="margin:0">${w.status==='signal'?'sinyal':w.status==='dark'?'hitam':'tanpa sinyal'}</small></div>`}).concat(errs.map(id=>`<div class="prow" style="padding:3px 0">${dot(false,INERR[id])}<small style="flex:1">${esc(INERR[id])}</small><small class="note" style="margin:0">tidak bisa dibuka</small></div>`));
+  sp.innerHTML=rows.length?rows.join(''):'<button class="btn sm" data-act="inscan">Izinkan input</button>';
+  sp.dataset.sig=sig;
+ }
 }
 setInterval(sigTick,500);
 setTimeout(()=>inAutoScan(false),800);
