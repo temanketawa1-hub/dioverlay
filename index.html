@@ -660,6 +660,8 @@ const pad=n=>String(n).padStart(2,'0');
 const toSec=c=>{const[m,s]=String(c||'0:0').split(':').map(n=>+n||0);return m*60+s};
 const mmss=t=>pad(Math.floor(t/60))+':'+pad(t%60);
 const OUT=location.hash.startsWith('#output'),OUTK=location.hash==='#output-key'?'key':location.hash==='#output-fill'?'fill':'';
+const OUTCH=+((location.hash.match(/^#output-ch([2-4])$/)||[])[1]||0); // output channel AMCP 2..4 (#output-ch2 …)
+const outProg=()=>OUTCH?((S&&S.chans&&S.chans[OUTCH])||{}):(S&&S.program)||{};
 
 let mk=0;
 const mark=(a='#aeb6c2')=>{const i=++mk;return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset="1" stop-color="#9a9aa0"/></linearGradient><linearGradient id="tg${i}" x1="0" x2="1"><stop offset="0" stop-color="${a}" stop-opacity=".15"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><path d="M30 12h30a38 38 0 0 1 0 76H38l10-15h12a23 23 0 0 0 0-46H42z" fill="url(#dg${i})"/><path d="M14 24l48 26-48 26z" fill="url(#tg${i})" opacity=".55"/><path d="M34 35l30 15-30 15z" fill="${a}"/></svg>`};
@@ -949,6 +951,7 @@ const syncState=()=>post({S:{...S,bank:[],scenes:[]}});
 
 function renderPreview(){const p={};p[T[S.tpl].slot]=prvLayer();pvR(p);$('#pvwName').textContent=T[S.tpl].name}
 function renderProgram(){
+ if(window._silentPgm)return; // sedang mengubah channel AMCP 2..4 (lihat onChan)
  pgR(S.program);if(outR)outR(S.program);
  const on=SLOTS.filter(s=>S.program[s]&&T[S.program[s].tpl]),n=on.length;
  $('#air').className='air'+(n?' live':'');$('#air').textContent=n?'ON AIR':'OFF AIR';
@@ -1554,6 +1557,7 @@ function openDr(v){
   ${card(4,'Key &amp; Fill <span class="tag">PRO</span>','Dua sinyal terpisah seperti CG broadcast: Fill (warna grafis) dan Key (topeng putih-hitam). Masukkan keduanya ke downstream keyer ATEM / vMix untuk tepi grafis yang paling bersih, tanpa sisa warna hijau.',`<div class="g2">${B('outscreen','fill','Fill → layar 2','gold')}${B('outscreen','key','Key → layar 3')}</div><div class="g2" style="margin-top:6px">${B('outwin','fill','Jendela Fill','xs')}${B('outwin','key','Jendela Key','xs')}</div>`)}
   ${card(5,'Browser Source transparan','Langsung transparan di OBS, vMix, Streamlabs atau Wirecast, tanpa key.',url(base)+B('outwin','','↗ Buka Output Window','xs'))}
   ${card(6,'Kamera virtual ke Zoom / Meet / Teams','Grafis tampil di rapat online: masukkan Browser Source di atas ke OBS bersama kamera, lalu klik Start Virtual Camera dan pilih OBS Virtual Camera di Zoom.','')}
+  ${card(7,'Channel 2 AMCP','Program terpisah untuk perintah AMCP channel 2 (CG 2-17 PLAY …). Buka output ini lalu masukkan sebagai Browser Source atau Fill terpisah.',B('outch2','','↗ Buka Output Channel 2','xs'))}
   <p class="note">Jalur 1 dan 4 membuka jendela tepat di layar kedua/ketiga (Chrome atau Edge, izinkan akses layar). Klik 2× jendela itu untuk layar penuh. Controller harus tetap terbuka.</p>`;
  if(DESK)renderDesk();
  }else if(v==='proj'){
@@ -1649,6 +1653,7 @@ const ACT={
  mode:(a)=>setMode(a),
  drawer:(a)=>openDr(a),
  outwin:(a)=>openOutWin(a||'',false),
+ outch2:()=>openOutWin('ch2',false),
  
  dstart:(a)=>deskStart(a),
  dstop:async(a)=>{await window.dioverlayDesktop.stop(a);deskMsg='Output dihentikan';renderDesk(true)},
@@ -2002,7 +2007,26 @@ if(navigator.mediaDevices)navigator.mediaDevices.ondevicechange=()=>inAutoScan(f
 /* ---------- AMCP (protokol CasparCG) dari server AMCP di aplikasi desktop ---------- */
 const amcpSlot=n=>SLOTS[(+n)-1];
 function amcpTpl(name){const k=Object.keys(T).find(x=>x.toLowerCase()===String(name||'').toLowerCase());return k||null}
+// Channel AMCP 2..4: program terpisah di S.chans[n]. Fungsi renderProgram dibuat diam sementara,
+// lalu state channel itu disimpan dan dikirim ke desktop/output.
+function onChan(n,fn){
+ S.chans=S.chans||{};
+ const main=S.program;
+ S.program=S.chans[n]||{};
+ window._silentPgm=true;
+ try{fn()}finally{
+  window._silentPgm=false;
+  S.chans[n]=S.program;S.program=main;
+  syncState();save();
+ }
+}
 function amcpRun(p){
+ const chan=+(p.chan||1);
+ if(chan>1){
+  // Channel 2..4 hanya mendukung operasi program: tayang, ubah data, stop, dan kosongkan
+  if(!['play','stop','update','clearall'].includes(p.op)){toast('AMCP: '+p.op+' hanya untuk channel 1');return}
+  return onChan(chan,()=>amcpRun({...p,chan:1}));
+ }
  const op=p.op;
  if(op==='clearall')return clearAll();
  if(op==='next')return cueNext();
@@ -2060,8 +2084,8 @@ if(OUT){
  document.title='Dioverlay Output'+(ok?' · '+ok.toUpperCase():'');
  addEventListener('dblclick',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});
  if(window.opener){const h=document.createElement('div');h.className='outhint';h.textContent='Klik 2× untuk layar penuh'+(ok?' · '+ok.toUpperCase():'');document.body.appendChild(h);setTimeout(()=>h.remove(),4500)}
- outR=renderer($('#outL'),true);outR(S.program);
- const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;outR(S.program)}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
+ outR=renderer($('#outL'),true);outR(outProg());
+ const onMsg=msg=>{msg=msg||{};if(msg.S){S=msg.S;outR(outProg())}if(msg.fx)runFx(msg.fx[0],msg.fx[1],$('#outFx'))};
  const viaSrv=/^https?:$/.test(location.protocol)&&location.port==='7070'&&!location.search.includes('local')&&!window.opener;
  if(viaSrv){const es=new EventSource('/events');es.onmessage=ev=>{try{onMsg(JSON.parse(ev.data))}catch(_){}}}
  else if(bc)bc.onmessage=ev=>onMsg(ev.data);

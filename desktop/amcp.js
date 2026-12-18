@@ -6,6 +6,8 @@ const net = require('net');
 const VERSION = '2.4.0 Dioverlay';
 const SLOTS = ['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','cd','tod','img','epanel','full','bug'];
 // Fungsi yang bisa dipanggil lewat INVOKE. Nama harus sama dengan aksi di controller (TRIG).
+// Jumlah channel yang tersedia. Channel 1 = program utama; channel 2..MAX_CHAN = program terpisah (output #output-chN).
+const MAX_CHAN = 4;
 const INVOKE_FUNCS = ['TAKE','AUTO','CLEAR','OUT','NEXT','PREV','UPDATE','GOAL_A','GOAL_B','KILL','BUMP','CLOCK','CLOCK_RESET','PERSON_NEXT','PERSON_TAKE','MODE_UMUM','MODE_SPORT','MODE_ESPORTS'];
 
 // Pecah baris AMCP menjadi token. Token dalam tanda kutip boleh berisi spasi, dan \" dipakai untuk kutip di dalamnya.
@@ -61,9 +63,10 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
   const state = () => {
     try { const s = getState && getState(); return s ? JSON.parse(s) : null; } catch { return null; }
   };
-  const onAir = () => {
+  const onAir = (ch = 1) => {
     const s = state();
-    return (s && s.S && s.S.program) || {};
+    if (!s || !s.S) return {};
+    return (ch > 1 ? (s.S.chans && s.S.chans[ch]) : s.S.program) || {};
   };
   // Kalau controller belum pernah sync, template tidak bisa dicek; diteruskan saja.
   const tplKnown = name => {
@@ -100,16 +103,17 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
     }
 
     if (cmd === 'CLEAR') {
-      const ch = tk[1] ? parseLayer(tk[1]) : null;
-      if (tk[1] && (!ch || ch.channel !== 1)) return '404 CLEAR ERROR\r\n';
-      dispatch({ op: 'clearall' });
+      // CLEAR 2 = kosongkan channel 2 (sama seperti CasparCG); CLEAR tanpa argumen = channel 1
+      const chan = tk[1] ? +(/^(\d+)(?:-\d+)?$/.exec(tk[1]) || [])[1] : 1;
+      if (!chan || chan < 1 || chan > MAX_CHAN) return '404 CLEAR ERROR\r\n';
+      dispatch({ op: 'clearall', chan });
       return '202 CLEAR OK\r\n';
     }
 
     if (cmd === 'STOP') {
       const at = parseLayer(tk[1]);
-      if (!at || at.channel !== 1 || at.layer < 1 || at.layer > SLOTS.length) return '404 STOP ERROR\r\n';
-      dispatch({ op: 'stop', layer: at.layer });
+      if (!at || at.channel < 1 || at.channel > MAX_CHAN || at.layer < 1 || at.layer > SLOTS.length) return '404 STOP ERROR\r\n';
+      dispatch({ op: 'stop', layer: at.layer, chan: at.channel });
       return '202 STOP OK\r\n';
     }
 
@@ -165,8 +169,11 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
     if (cmd === 'CG') {
       const at = parseLayer(tk[1]);
       const sub = (tk[2] || '').toUpperCase();
-      if (!at || at.channel !== 1) return '404 CG ERROR\r\n';
+      if (!at || at.channel < 1 || at.channel > MAX_CHAN) return '404 CG ERROR\r\n';
       const layer = at.layer;
+      const ch = at.channel;
+      const key = ch + ':' + layer; // pending dipisah per channel
+      const dsp = payload => dispatch({ chan: ch, ...payload });
       if (layer < 1 || layer > SLOTS.length) return '404 CG ERROR\r\n';
 
       // Data ada di token pertama yang diawali { atau < setelah posisi tertentu.
@@ -177,37 +184,37 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
         const tpl = tk[4];
         if (!tpl) return '400 CG ERROR\r\n';
         if (!tplKnown(tpl)) return '404 CG ERROR\r\n';
-        pending[layer] = { tpl, data: dataFrom(5) };
+        pending[key] = { tpl, data: dataFrom(5) };
         return '202 CG ADD OK\r\n';
       }
       if (sub === 'PLAY') {
         // CG 1-17 PLAY 1 → tayangkan yang sudah di-ADD. CG 1-17 PLAY 1 "lt-modern" "<data>" → langsung.
         const named = tk[4] && !/^\d+$/.test(tk[4]) ? tk[4] : null;
-        const p = named ? { tpl: named, data: dataFrom(5) } : pending[layer];
+        const p = named ? { tpl: named, data: dataFrom(5) } : pending[key];
         if (!p || !p.tpl) return '404 CG ERROR\r\n';
         if (!tplKnown(p.tpl)) return '404 CG ERROR\r\n';
-        dispatch({ op: 'play', layer, tpl: p.tpl, data: p.data || {} });
+        dsp({ op: 'play', layer, tpl: p.tpl, data: p.data || {} });
         return '202 CG PLAY OK\r\n';
       }
       if (sub === 'STOP') {
-        dispatch({ op: 'stop', layer });
+        dsp({ op: 'stop', layer });
         return '202 CG STOP OK\r\n';
       }
       if (sub === 'NEXT') {
-        dispatch({ op: 'next', layer });
+        dsp({ op: 'next', layer });
         return '202 CG NEXT OK\r\n';
       }
       if (sub === 'UPDATE') {
-        dispatch({ op: 'update', layer, data: dataFrom(3) });
+        dsp({ op: 'update', layer, data: dataFrom(3) });
         return '202 CG UPDATE OK\r\n';
       }
       if (sub === 'CLEAR') {
-        delete pending[layer];
-        dispatch({ op: 'stop', layer });
+        delete pending[key];
+        dsp({ op: 'stop', layer });
         return '202 CG CLEAR OK\r\n';
       }
       if (sub === 'INFO') {
-        const L = onAir()[SLOTS[layer - 1]];
+        const L = onAir(ch)[SLOTS[layer - 1]];
         if (!L) return '404 CG INFO ERROR\r\n';
         return `201 CG INFO OK\r\n${L.tpl}\r\n`;
       }
