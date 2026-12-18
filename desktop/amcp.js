@@ -68,6 +68,12 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
     if (!s || !s.S) return {};
     return (ch > 1 ? (s.S.chans && s.S.chans[ch]) : s.S.program) || {};
   };
+  // Klip dikenali kalau namanya ada di pustaka controller (daftar dikirim lewat sync sebagai `clips`).
+  const clipKnown = name => {
+    const s = state();
+    const b = v => String(v || '').split(/[\\/]/).pop().toLowerCase();
+    return !!(s && Array.isArray(s.clips) && s.clips.some(c => b(c) === b(name)));
+  };
   // Kalau controller belum pernah sync, template tidak bisa dicek; diteruskan saja.
   const tplKnown = name => {
     const s = state();
@@ -117,16 +123,28 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
       return '202 STOP OK\r\n';
     }
 
-    if (cmd === 'PLAY') {
-      // PLAY 1-3 "klip.mp4": layer 3 (slot video). Klip harus sudah dimuat di controller, sama seperti CasparCG yang butuh file di media folder.
+    if (cmd === 'LOADBG') {
+      // LOADBG 1-3 "klip.mp4": siapkan klip di layer video tanpa menayangkannya (cue)
       const at = parseLayer(tk[1]);
       const name = tk[2];
+      if (!at || at.channel !== 1 || SLOTS[at.layer - 1] !== 'video') return '404 LOADBG ERROR\r\n';
+      if (!name) return '400 LOADBG ERROR\r\n';
+      if (!clipKnown(name)) return '404 LOADBG ERROR\r\n';
+      dispatch({ op: 'cue', layer: at.layer, name });
+      return '202 LOADBG OK\r\n';
+    }
+
+    if (cmd === 'PLAY') {
+      // PLAY 1-3 "klip.mp4" → tayang langsung · PLAY 1-3 → tayang klip yang sudah di-LOADBG (cue)
+      const at = parseLayer(tk[1]);
+      const name = tk[2] || '';
       if (!at || at.channel !== 1 || SLOTS[at.layer - 1] !== 'video') return '404 PLAY ERROR\r\n';
-      if (!name) return '400 PLAY ERROR\r\n';
-      const s = state();
-      const vid = s && s.S && s.S.m && s.S.m.vid;
-      const base = v => String(v || '').split(/[\\/]/).pop().toLowerCase();
-      if (!vid || !vid.name || base(vid.name) !== base(name)) return '404 PLAY ERROR\r\n';
+      if (name) {
+        if (!clipKnown(name)) return '404 PLAY ERROR\r\n';
+      } else {
+        const s = state();
+        if (!(s && s.S && s.S.m && s.S.m.vidCue)) return '404 PLAY ERROR\r\n';
+      }
       dispatch({ op: 'clip', layer: at.layer, name });
       return '202 PLAY OK\r\n';
     }
