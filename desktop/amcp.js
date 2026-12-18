@@ -5,6 +5,8 @@ const net = require('net');
 
 const VERSION = '2.4.0 Dioverlay';
 const SLOTS = ['cam','ar','video','ear','emini','ehud','ecam','etop','score','stat','panel','an','card','var','ref','ewp','lt','ticker','cd','tod','img','epanel','full','bug'];
+// Fungsi yang bisa dipanggil lewat INVOKE. Nama harus sama dengan aksi di controller (TRIG).
+const INVOKE_FUNCS = ['TAKE','AUTO','CLEAR','OUT','NEXT','PREV','UPDATE','GOAL_A','GOAL_B','KILL','BUMP','CLOCK','CLOCK_RESET','PERSON_NEXT','PERSON_TAKE','MODE_UMUM','MODE_SPORT','MODE_ESPORTS'];
 
 // Pecah baris AMCP menjadi token. Token dalam tanda kutip boleh berisi spasi, dan \" dipakai untuk kutip di dalamnya.
 function tokenize(line) {
@@ -102,6 +104,37 @@ function createAmcp({ port = 5250, host = '0.0.0.0', send, getState }) {
       if (tk[1] && (!ch || ch.channel !== 1)) return '404 CLEAR ERROR\r\n';
       dispatch({ op: 'clearall' });
       return '202 CLEAR OK\r\n';
+    }
+
+    if (cmd === 'STOP') {
+      const at = parseLayer(tk[1]);
+      if (!at || at.channel !== 1 || at.layer < 1 || at.layer > SLOTS.length) return '404 STOP ERROR\r\n';
+      dispatch({ op: 'stop', layer: at.layer });
+      return '202 STOP OK\r\n';
+    }
+
+    if (cmd === 'PLAY') {
+      // PLAY 1-3 "klip.mp4": layer 3 (slot video). Klip harus sudah dimuat di controller, sama seperti CasparCG yang butuh file di media folder.
+      const at = parseLayer(tk[1]);
+      const name = tk[2];
+      if (!at || at.channel !== 1 || SLOTS[at.layer - 1] !== 'video') return '404 PLAY ERROR\r\n';
+      if (!name) return '400 PLAY ERROR\r\n';
+      const s = state();
+      const vid = s && s.S && s.S.m && s.S.m.vid;
+      const base = v => String(v || '').split(/[\\/]/).pop().toLowerCase();
+      if (!vid || !vid.name || base(vid.name) !== base(name)) return '404 PLAY ERROR\r\n';
+      dispatch({ op: 'clip', layer: at.layer, name });
+      return '202 PLAY OK\r\n';
+    }
+
+    if (cmd === 'INVOKE') {
+      // INVOKE 1-1 TAKE · INVOKE 1-1 BUMP "GOAL!" · INVOKE 1-1 GOAL_B
+      const at = parseLayer(tk[1]);
+      const fn = String(tk[2] || '').toUpperCase();
+      if (!at || at.channel !== 1 || at.layer < 1 || at.layer > SLOTS.length) return '404 INVOKE ERROR\r\n';
+      if (!INVOKE_FUNCS.includes(fn)) return '404 INVOKE ERROR\r\n';
+      dispatch({ op: 'invoke', fn, text: tk[3] || '', team: tk[3] || '' });
+      return '202 INVOKE OK\r\n';
     }
 
     if (cmd === 'MIXER') {

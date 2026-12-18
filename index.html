@@ -645,8 +645,9 @@ body.out .outm .ex{display:none}
 <div class="outm" id="outm"><button class="btn sm ex" id="outX">Keluar (Esc)</button><div class="frame" id="outF"><div class="stage" id="outBg"></div><div class="layer" id="outL"></div><div class="fx" id="outFx"></div></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-<input type="file" id="rdIn" accept=".csv,.xlsx,.xls" hidden>
-<input type="file" id="lnIn" accept=".csv,.xlsx,.xls" hidden>
+<input type="file" id="rdIn" accept=".csv,.xlsx,.xls,.docx,.pptx,.pdf" hidden>
+<input type="file" id="lnIn" accept=".csv,.xlsx,.xls,.docx,.pdf" hidden>
+<input type="file" id="stIn" accept=".csv,.xlsx,.xls,.docx,.pdf" hidden>
 
 
 <script>
@@ -1164,7 +1165,7 @@ function isiHTML(id){
   case'sp-ref':return`<label>Animasi</label><div class="g2">${B('set','m.ref=glt','Goal-line',m.ref==='glt'?'sel':'')}${B('set','m.ref=saot','Offside 3D',m.ref==='saot'?'sel':'')}</div>`;
   case'sp-an':return`<label>Tampilan</label><div class="g3">${[['stat','Statistik'],['xg','xG & menang'],['mom','Momentum'],['heat','Heatmap'],['net','Jaringan umpan'],['phys','Fisik']].map(([k,n])=>B('set','m.anMode='+k,n,'xs '+(m.anMode===k?'sel':''))).join('')}</div>
    ${['heat','net','phys'].includes(m.anMode)?'<label>Tim</label>'+teamSw('m.team',m.team):''}${m.anMode==='mom'?'<button class="btn sm full" data-act="mom" style="margin-top:8px">Acak momentum</button>':''}
-   <label>Input statistik</label>${[['sh','Tembakan'],['on','Tepat sasaran'],['co','Sudut'],['fo','Pelanggaran'],['xg','xG (+0,1)']].map(([k,n])=>`<div class="prow"><span>${n}</span><em>${k==='xg'?m.stats.h.xg.toFixed(1):m.stats.h[k]} – ${k==='xg'?m.stats.a.xg.toFixed(1):m.stats.a[k]}</em>${B('stat','h:'+k,'+ '+esc(TC('h')),'xs')}${B('stat','a:'+k,'+ '+esc(TC('a')),'xs')}</div>`).join('')}`;
+   <label>Input statistik</label>${[['sh','Tembakan'],['on','Tepat sasaran'],['co','Sudut'],['fo','Pelanggaran'],['xg','xG (+0,1)']].map(([k,n])=>`<div class="prow"><span>${n}</span><em>${k==='xg'?m.stats.h.xg.toFixed(1):m.stats.h[k]} – ${k==='xg'?m.stats.a.xg.toFixed(1):m.stats.a[k]}</em>${B('stat','h:'+k,'+ '+esc(TC('h')),'xs')}${B('stat','a:'+k,'+ '+esc(TC('a')),'xs')}</div>`).join('')}<div style="margin-top:8px">${B('statimp','','⇩ Impor statistik (CSV / Excel / Word / PDF)','xs')}</div><p class="note">Kolom: Statistik | Home | Away. Contoh baris: Tembakan | 12 | 8</p>`;
   case'sp-fs':return`<label>Isi layar</label><div class="g2">${[['formasi','Formasi'],['klasemen','Klasemen'],['jadwal','Jadwal'],['lain','Skor lain']].map(([k,n])=>B('set','m.fsMode='+k,n,m.fsMode===k?'sel':'')).join('')}</div>${m.fsMode==='formasi'?SEL('m.fmt','Formasi',['4-3-3','4-4-2','3-4-2-1','4-2-3-1','3-5-2'],m.fmt)+'<label>Tim</label>'+teamSw('m.team',m.team):'<p class="note">Tabel berisi data contoh.</p>'}`;
   case'sp-ar':return`<label>Elemen yang tampil</label><div class="g2">${[['wall','Pagar 9,15 m'],['carpet','Karpet sponsor'],['spot','Spotlight'],['tag','Tag pemain'],['safe','Safe area'],['mini','Alt-cast minimap']].map(([k,n])=>B('ar',k,n,m.ar[k]?'sel':'')).join('')}</div>${IN('m.arSpon','Teks karpet sponsor',m.arSpon)}`;
   case'es-top':return secH('fmt','Format pertandingan',`${SEL('m.e.genre','Genre',[['moba','MOBA 5v5 (MLBB)'],['fps','FPS taktis (Valorant / CS2)']],e.genre)}<div class="g2">${SEL('m.e.bo','Format seri',[1,3,5,7].map(x=>[x,'Best of '+x]),e.bo,1)}${SEL('m.e.game','Game',[1,2,3,4,5,6,7].map(x=>'GAME '+x),e.game)}</div><label>Skor seri (map wins): ${e.wins.h} – ${e.wins.a}</label><div class="g3">${B('win','h','+1 '+esc(TC('h')),'xs')}${B('win','a','+1 '+esc(TC('a')),'xs')}${B('win','x','Reset','xs red')}</div>`)
@@ -1339,12 +1340,161 @@ function rdOpenReview(list){
   rdApply(rows);
  });
 }
+/* ---------- baca dokumen: CSV, Excel, Word (.docx), PowerPoint (.pptx), PDF ---------- */
+async function inflateRaw(raw){
+ const out=new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+ return new Uint8Array(await out.arrayBuffer());
+}
+async function zipRead(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf);
+ let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error('file bukan dokumen Office (ZIP) yang valid');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+ const files={},dec=new TextDecoder();
+ for(let k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  const start=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+  const raw=u.subarray(start,start+csize);
+  files[name]=method===0?raw:method===8?await inflateRaw(raw):null;
+ }
+ return files;
+}
+const xmlOf=bytes=>new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
+const txtOf=el=>[...el.getElementsByTagName('*')].map(n=>n.localName==='t'?n.textContent:n.localName==='tab'?'\t':n.localName==='br'?' ':'').join('').trim();
+const parasOf=el=>[...el.getElementsByTagName('*')].filter(n=>n.localName==='p').map(txtOf).filter(Boolean);
+const tblRows=tbl=>[...tbl.children].filter(c=>c.localName==='tr').map(tr=>[...tr.children].filter(c=>c.localName==='tc').map(tc=>parasOf(tc).join(' ')));
+const TIME_CELL=/^(\d{1,2}[:.]\d{2})(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?\s*[-–—:.]?\s*(.*)$/;
+function linesToRows(lines){
+ return lines.map(line=>{
+  const cells=line.split(/\t|\s*\|\s*/).map(s=>s.trim()).filter(Boolean);
+  if(!cells.length)return null;
+  const t=TIME_CELL.exec(cells[0]);
+  if(t){const rest=[t[2],...cells.slice(1)].filter(Boolean);return [t[1],rest.join(' · ')]}
+  return cells;
+ }).filter(Boolean);
+}
+// Kalau belum ada baris judul kolom, tambahkan (Waktu, Agenda, Uraian) supaya bisa dibaca rundown
+function withHeader(grid,force){
+ const isHdr=r=>r.some(c=>/agenda|acara|kegiatan|judul|item|sesi/i.test(c||''))&&r.some(c=>/waktu|time|jam|uraian|pic|keterangan|deskripsi|catatan|durasi/i.test(c||''));
+ if(grid.slice(0,15).some(isHdr))return grid;
+ const timed=grid.some(r=>/^\d{1,2}[:.]\d{2}$/.test(String(r[0]||'').trim()));
+ return (force||timed)?[['Waktu','Agenda','Uraian'],...grid]:grid;
+}
+async function docxGrid(buf){
+ const f=await zipRead(buf),d=f['word/document.xml'];
+ if(!d)throw new Error('ini bukan file Word (.docx)');
+ const body=[...xmlOf(d).getElementsByTagName('*')].find(n=>n.localName==='body');
+ const grid=[];let pend=[];
+ const flush=()=>{if(pend.length){grid.push(...linesToRows(pend));pend=[]}};
+ for(const el of (body?body.children:[])){
+  if(el.localName==='p'){const t=txtOf(el);if(t)pend.push(t)}
+  else if(el.localName==='tbl'){flush();grid.push(...tblRows(el))}
+ }
+ flush();
+ return withHeader(grid);
+}
+async function pptxGrid(buf){
+ const f=await zipRead(buf);
+ const num=n=>+(n.match(/(\d+)\.xml$/)||[0,0])[1];
+ const slides=Object.keys(f).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>num(a)-num(b));
+ if(!slides.length)throw new Error('ini bukan file PowerPoint (.pptx) yang punya slide');
+ const grid=[];
+ for(const s of slides){
+  const root=xmlOf(f[s]).documentElement;
+  const all=[...root.getElementsByTagName('*')];
+  const texts=all.filter(n=>n.localName==='sp').flatMap(sp=>parasOf(sp));
+  const title=texts[0]||'',rest=texts.slice(1).join(' · ');
+  const tm=/^(\d{1,2}[:.]\d{2})\s*[-–—:]?\s*(.*)$/.exec(title);
+  if(title)grid.push(tm?[tm[1],tm[2],rest]:['',title,rest]);
+  // baris judul kolom di dalam tabel slide dibuang, supaya tidak terbaca sebagai agenda
+  const isHdr=r=>r.some(c=>/^(waktu|agenda|acara|uraian|pembicara|pic)$/i.test(c||''));
+  for(const t of all.filter(n=>n.localName==='tbl'))grid.push(...tblRows(t).filter(r=>!isHdr(r)));
+ }
+ return [['Waktu','Agenda','Uraian'],...grid];
+}
+let pdfLibP=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('gagal memuat pembaca PDF (perlu internet)'));document.head.appendChild(s)})}
+async function pdfGrid(buf){
+ if(!window.pdfjsLib){
+  pdfLibP=pdfLibP||loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'});
+  await pdfLibP;
+ }
+ const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+ const lines=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const tc=await (await pdf.getPage(p)).getTextContent();
+  const rows=[];
+  for(const it of tc.items){
+   if(!it.str||!it.str.trim())continue;
+   const y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<=2.5);
+   if(!r){r={y,items:[]};rows.push(r)}
+   r.items.push(it);
+  }
+  rows.sort((a,b)=>b.y-a.y);
+  for(const r of rows){
+   r.items.sort((a,b)=>a.transform[4]-b.transform[4]);
+   let line='',end=null;
+   for(const it of r.items){
+    const x=it.transform[4];
+    if(end!==null){line+=x-end>12?'\t':' '}
+    line+=it.str.trim();end=x+(it.width||0);
+   }
+   lines.push(line);
+  }
+ }
+ return withHeader(linesToRows(lines));
+}
+async function readGrid(f){
+ const n=f.name.toLowerCase();
+ if(/\.(doc|ppt)$/.test(n))throw new Error('format lama (.doc/.ppt). Simpan ulang sebagai .docx/.pptx');
+ if(n.endsWith('.csv'))return rdCsv(await f.text());
+ if(n.endsWith('.docx'))return docxGrid(await f.arrayBuffer());
+ if(n.endsWith('.pptx'))return pptxGrid(await f.arrayBuffer());
+ if(n.endsWith('.pdf'))return pdfGrid(await f.arrayBuffer());
+ await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+ return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+}
+
+/* ---------- statistik sport: Statistik | Home | Away ---------- */
+const ST_KEYS=[[/tembak|shot/i,'sh'],[/tepat|on.?target/i,'on'],[/sudut|corner/i,'co'],[/pelanggaran|foul/i,'fo'],[/^xg\b|expected/i,'xg'],[/penguasaan|possession|^poss/i,'poss']];
+function statParse(grid){
+ const out={h:{},a:{}};let hit=0,skip=0;
+ const num=v=>{const x=parseFloat(rdCell(v).replace('%','').replace(',','.'));return Number.isFinite(x)?x:null};
+ for(const row of grid){
+  const label=rdCell(row[0]);if(!label)continue;
+  const hit1=ST_KEYS.find(([re])=>re.test(label));if(!hit1)continue;
+  const key=hit1[1],h=num(row[1]),a=num(row[2]);
+  if(h===null&&a===null){skip++;continue}
+  if(key==='poss'){out.poss=h!==null?h:100-a}
+  else{if(h!==null)out.h[key]=h;if(a!==null)out.a[key]=a}
+  hit++;
+ }
+ return hit?{out,skip}:null;
+}
+function statApply(res){
+ const m=M();let n=0;
+ ['h','a'].forEach(t=>Object.entries(res.out[t]).forEach(([k,v])=>{m.stats[t][k]=v;n++}));
+ if(res.out.poss!=null){m.poss=Math.max(0,Math.min(100,Math.round(res.out.poss)));n++}
+ if(!n){toast('Tidak ada statistik yang cocok');return}
+ save();renderProgram();renderPreview();renderEditor();
+ toast(n+' statistik diimpor'+(res.skip?' · '+res.skip+' baris dilewati':''));
+}
+$('#stIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const res=statParse(await readGrid(f));
+  if(!res){toast('Tidak ada baris statistik. Pakai kolom Statistik | Home | Away, misalnya Tembakan | 12 | 8');return}
+  statApply(res);
+ }catch(err){toast('Gagal membaca file: '+err.message)}
+});
+
 $('#rdIn').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
-  let grid;
-  if(/\.csv$/i.test(f.name))grid=rdCsv(await f.text());
-  else{await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+  const grid=await readGrid(f);
   const list=rdParse(grid);
   if(!list){toast('Kolom rundown tidak ditemukan. Perlu kolom Agenda dan Waktu atau Uraian.');return}
   if(!list.length){toast('Tidak ada baris agenda di file ini');return}
@@ -1382,9 +1532,7 @@ function lnApply(res){
 $('#lnIn').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
-  let grid;
-  if(/\.csv$/i.test(f.name))grid=rdCsv(await f.text());
-  else{await rdLoadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+  const grid=await readGrid(f);
   const res=lnParse(grid);
   if(!res){toast('"'+f.name+'" bukan file lineup. Pilih file yang punya kolom Tim dan Nama, misalnya lineup_tim.csv');return}
   lnApply(res);
@@ -1514,6 +1662,7 @@ const ACT={
  clearall:()=>clearAll(),
  rdimp:()=>$('#rdIn').click(),
  lnimp:()=>$('#lnIn').click(),
+ statimp:()=>$('#stIn').click(),
  openlive:()=>{openDr('settings');setTimeout(()=>{const h=[...document.querySelectorAll('#drB h3')].find(x=>/Data live/.test(x.textContent));h&&h.scrollIntoView({block:'start'})},30)},
  fb:(a)=>{S.m.bump=a;bump(a);save()},
  bump:()=>bump(),
@@ -1857,6 +2006,14 @@ function amcpRun(p){
  const op=p.op;
  if(op==='clearall')return clearAll();
  if(op==='next')return cueNext();
+ if(op==='invoke'){const f=TRIG[p.fn];if(!f){toast('AMCP: fungsi '+p.fn+' tidak dikenal');return}f({text:p.text,team:p.text});return}
+ if(op==='clip'){
+  const base=s=>String(s||'').split(/[\\/]/).pop().toLowerCase();
+  const vid=M().vid;
+  if(!vid||!vid.src){toast('AMCP: klip "'+p.name+'" belum dimuat di controller');return}
+  if(base(vid.name)!==base(p.name)){toast('AMCP: klip "'+p.name+'" bukan yang sedang dimuat');return}
+  putLive('media-video');renderTransport();toast('Klip tayang (AMCP)');return;
+ }
  const slot=amcpSlot(p.layer);
  if(!slot){toast('AMCP: layer '+p.layer+' tidak dikenal');return}
  if(op==='stop')return clearSlot(slot);
