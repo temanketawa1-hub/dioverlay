@@ -2,7 +2,7 @@ name: Build Dioverlay Desktop
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'index.html', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'index.html', 'login.html', 'login-hero.jpg', '.github/workflows/desktop.yml']
   workflow_dispatch: {}
 permissions:
   contents: write

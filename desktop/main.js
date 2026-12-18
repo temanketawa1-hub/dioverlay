@@ -10,6 +10,11 @@ const { createAmcp } = require('./amcp');
 const PORT = Number(process.env.DIOVERLAY_PORT || 7070);
 const AMCP_PORT = Number(process.env.DIOVERLAY_AMCP_PORT || 5250);
 const APP_HTML = path.join(__dirname, 'app', 'index.html');
+const STATIC_FILES = {
+  '/login': ['login.html', 'text/html; charset=utf-8'],
+  '/login.html': ['login.html', 'text/html; charset=utf-8'],
+  '/login-hero.jpg': ['login-hero.jpg', 'image/jpeg']
+};
 let ctrl = null;
 
 /* ---- local server: serves the app and relays live state to any browser source on the LAN ---- */
@@ -65,6 +70,12 @@ function startServer() {
     if (url === '/' || url === '/index.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return fs.createReadStream(APP_HTML).pipe(res);
+    }
+    // halaman login (sebelum masuk) dan gambarnya, disalin dari login.html saat build
+    if (STATIC_FILES[url]) {
+      const [file, type] = STATIC_FILES[url];
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+      return fs.createReadStream(path.join(__dirname, 'app', file)).pipe(res);
     }
     res.writeHead(404); res.end();
   });

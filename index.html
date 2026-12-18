@@ -15,8 +15,18 @@ const SUPABASE_ANON_KEY = 'sb_publishable_lwxNI3o60kh_5yC4xgH_Uw_sV71rwx_';
 (function(){
   // Output OBS/vMix (#output) tidak perlu login
   if (location.hash.startsWith('#output')) return;
-  // Aplikasi desktop berjalan lokal di PC (ada window.dioverlayDesktop), tidak pakai login web
-  if (window.dioverlayDesktop) return;
+  // Aplikasi desktop: wajib login sekali, lalu sesi disimpan di PC dan dipakai offline (tanpa cek ke server)
+  if (window.dioverlayDesktop) {
+    const sbKeys = () => { try { return Object.keys(localStorage).filter(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return []; } };
+    const localSession = () => { try { for (const k of sbKeys()) { const s = JSON.parse(localStorage.getItem(k) || 'null'); if (s && (s.access_token || s.refresh_token)) return s; } } catch (e) {} return null; };
+    document.documentElement.classList.add('gating');
+    if (!localSession()) { location.replace('/login'); return; }
+    document.documentElement.classList.remove('gating');
+    document.addEventListener('click', e => {
+      if (e.target.closest('#logoutBtn')) { try { sbKeys().forEach(k => localStorage.removeItem(k)); } catch (err) {} location.replace('/login'); }
+    });
+    return;
+  }
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   document.documentElement.classList.add('gating');
   sb.auth.getSession().then(({ data }) => {
@@ -1419,7 +1429,7 @@ function openDr(v){
   ${midiAcc?MIDI_ACTS.map(([k,n])=>`<div class="mrow"><span>${esc(n)}</span><code>${S.midi[k]?esc(midiName(S.midi[k])):'—'}</code>${B('midilearn',k,midiLearn===k?'Menunggu…':'Learn',midiLearn===k?'xs gold':'xs')}${S.midi[k]?B('midiclr',k,'✕','xs'):''}</div>`).join(''):B('midion','','Aktifkan MIDI','full')}
   <p class="note">${esc(midiMsg)}</p>
   <h3>Pintasan keyboard</h3><p>${B('help','','Lihat semua pintasan (?)','xs')}</p>
-  ${DESK?'':'<h3>Akun</h3><p>Keluar dari akun ini di perangkat ini.</p><button class="btn red" id="logoutBtn">Keluar akun</button>'}`;
+  <h3>Akun</h3><p>Keluar dari akun ini di perangkat ini.</p><button class="btn red" id="logoutBtn">Keluar akun</button>`;
   if(DESK&&!deskInfo)window.dioverlayDesktop.info().then(i=>{deskInfo=i;if($('#drT').textContent==='Pengaturan')openDr('settings')}).catch(()=>{});
  }
 }

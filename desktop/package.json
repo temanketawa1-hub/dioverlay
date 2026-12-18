@@ -7,7 +7,7 @@
   "author": "Dioverlay",
   "license": "UNLICENSED",
   "scripts": {
-    "sync": "node -e \"require('fs').mkdirSync('app',{recursive:true});require('fs').copyFileSync('../index.html','app/index.html')\"",
+    "sync": "node -e \"require('fs').mkdirSync('app',{recursive:true});require('fs').copyFileSync('../index.html','app/index.html');require('fs').copyFileSync('../login.html','app/login.html');require('fs').copyFileSync('../login-hero.jpg','app/login-hero.jpg')\"",
     "start": "npm run sync && electron .",
     "dist": "npm run sync && electron-builder --win --x64 --publish never",
     "dist:mac": "npm run sync && electron-builder --mac",
